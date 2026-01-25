@@ -168,6 +168,7 @@ private:
     pajlada::Signals::Connection channelIDChangedConnection_;
     pajlada::Signals::Connection usermodeChangedConnection_;
     pajlada::Signals::Connection roomModeChangedConnection_;
+    pajlada::Signals::Connection pinnedChatChangedConnection_;
 
     pajlada::Signals::Connection indirectChannelChangedConnection_;
 

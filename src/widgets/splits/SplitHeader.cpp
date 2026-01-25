@@ -310,7 +310,9 @@ void SplitHeader::initializeLayout()
                                        this);
 
     this->dropdownButton_ =
-        new DrawnButton(DrawnButton::Symbol::Kebab, {}, this);
+        new DrawnButton(DrawnButton::Symbol::Kebab, {
+            .rotation = 0
+        }, this);
 
     /// XXX: this never gets disconnected
     QObject::connect(this->dropdownButton_, &Button::leftMousePress, this,
@@ -986,7 +988,7 @@ void SplitHeader::paintEvent(QPaintEvent * /*event*/)
 }
 
 void SplitHeader::mousePressEvent(QMouseEvent *event)
-{
+{   
     switch (event->button())
     {
         case Qt::LeftButton: {
@@ -1050,6 +1052,7 @@ void SplitHeader::enterEvent(QEnterEvent *event)
 void SplitHeader::enterEvent(QEvent *event)
 #endif
 {
+    // this->addButton_->rotate();
     if (!this->tooltipText_.isEmpty())
     {
         this->tooltipWidget_->setOne({nullptr, this->tooltipText_});

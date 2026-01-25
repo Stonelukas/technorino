@@ -3,6 +3,7 @@
 #include "widgets/buttons/Button.hpp"
 
 #include <QWidget>
+#include <qtypes.h>
 
 #include <optional>
 
@@ -40,7 +41,16 @@ public:
 
         std::optional<QColor> foreground;
         std::optional<QColor> foregroundHover;
+
+        std::optional<qreal> rotation;
     };
+
+    // void rotate() {
+    //     qDebug() << "rotate";
+    //     this->options.rotation = this->options.rotation.value_or(0) + 5;
+
+    //     this->update();
+    // }
 
     DrawnButton(Symbol symbol_, Options options_, BaseWidget *parent);
 
@@ -64,6 +74,11 @@ private:
     ///
     /// Prioritizes the user-defined options over the symbol-defined options.
     int getThickness() const;
+
+    /// Returns the rotation in degrees to be used when drawing this button.
+    ///
+    /// Prioritizes the user-defined options over the symbol-defines options.
+    int getRotation() const;
 
     /// Returns the background to be used when drawing this button.
     ///

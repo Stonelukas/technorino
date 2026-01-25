@@ -36,6 +36,7 @@
 #include "widgets/splits/SplitInput.hpp"
 #include "widgets/splits/SplitOverlay.hpp"
 #include "widgets/Window.hpp"
+#include "widgets/splits/SplitToast.hpp"
 
 #include <QApplication>
 #include <QDesktopServices>
@@ -93,6 +94,7 @@ Split::Split(QWidget *parent)
     this->setMouseTracking(true);
     this->view_->setPausable(true);
     this->view_->setFocusProxy(this->input_->ui_.textEdit);
+    this->view_->toast()->setVisible(false);
     this->setFocusProxy(this->input_->ui_.textEdit);
 
     this->vbox_->setSpacing(0);
@@ -730,6 +732,7 @@ Split::~Split()
 {
     this->usermodeChangedConnection_.disconnect();
     this->roomModeChangedConnection_.disconnect();
+    this->pinnedChatChangedConnection_.disconnect();
     this->channelIDChangedConnection_.disconnect();
     this->indirectChannelChangedConnection_.disconnect();
 }
@@ -825,12 +828,16 @@ ChannelPtr Split::getChannel() const
 
 void Split::setChannel(IndirectChannel newChannel)
 {
+
+    qDebug() << "SET CHANNEL";
+
     this->channel_ = newChannel;
 
     this->view_->setChannel(newChannel.get());
 
     this->usermodeChangedConnection_.disconnect();
     this->roomModeChangedConnection_.disconnect();
+    this->pinnedChatChangedConnection_.disconnect();
     this->indirectChannelChangedConnection_.disconnect();
 
     TwitchChannel *tc = dynamic_cast<TwitchChannel *>(newChannel.get().get());
@@ -844,6 +851,10 @@ void Split::setChannel(IndirectChannel newChannel)
 
         this->roomModeChangedConnection_ = tc->roomModesChanged.connect([this] {
             this->header_->updateRoomModes();
+        });
+
+        this->pinnedChatChangedConnection_ = tc->pinnedChatChanged.connect([this] {
+            this->view_->toast()->updatePinnedChat();
         });
     }
 

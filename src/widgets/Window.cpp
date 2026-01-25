@@ -320,7 +320,7 @@ void Window::addDebugStuff(HotkeyController::HotkeyMap &actions)
 
             getApp()->getTwitch()->addFakeMessage(
                 getSampleChannelRewardIRCMessage());
-            getApp()->getTwitchPubSub()->pointReward.redeemed.invoke(
+            getApp()->getTwitchPubSub()->signals.pointRewardRedeemed.invoke(
                 oInnerMessage->data.value("redemption").toObject());
             alt = !alt;
         }
@@ -331,7 +331,7 @@ void Window::addDebugStuff(HotkeyController::HotkeyMap &actions)
             auto oInnerMessage =
                 oMessage->toInner<PubSubMessageMessage>()
                     ->toInner<PubSubCommunityPointsChannelV1Message>();
-            getApp()->getTwitchPubSub()->pointReward.redeemed.invoke(
+            getApp()->getTwitchPubSub()->signals.pointRewardRedeemed.invoke(
                 oInnerMessage->data.value("redemption").toObject());
             alt = !alt;
         }

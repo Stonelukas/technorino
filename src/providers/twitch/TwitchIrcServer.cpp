@@ -226,7 +226,7 @@ void TwitchIrcServer::initialize()
     });
 
     this->signalHolder.managedConnect(
-        getApp()->getTwitchPubSub()->pointReward.redeemed, [this](auto &data) {
+        getApp()->getTwitchPubSub()->signals.pointRewardRedeemed, [this](auto &data) {
             QString channelId = data.value("channel_id").toString();
             if (channelId.isEmpty())
             {

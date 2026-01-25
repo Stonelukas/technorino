@@ -6,11 +6,16 @@
 #include "providers/twitch/PubSubClient.hpp"
 #include "providers/twitch/PubSubHelpers.hpp"
 #include "providers/twitch/PubSubMessages.hpp"
+#include "providers/twitch/TwitchChannel.hpp"
+#include "providers/twitch/TwitchIrcServer.hpp"
 #include "util/DebugCount.hpp"
 #include "util/RenameThread.hpp"
+#include "widgets/splits/SplitToast.hpp"
 
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QScopeGuard>
+#include <qjsondocument.h>
 
 #include <algorithm>
 #include <exception>
@@ -165,6 +170,27 @@ void PubSub::listenToChannelPointRewards(const QString &channelID)
 void PubSub::unlistenChannelPointRewards()
 {
     this->unlistenPrefix("community-points-channel-v1.");
+}
+
+void PubSub::listenToPinnedChat(const QString &channelID)
+{
+    static const QString topicFormat("pinned-chat-updates-v1.%1");
+    assert(!channelID.isEmpty());
+
+    auto topic = topicFormat.arg(channelID);
+
+    if (this->isListeningToTopic(topic))
+    {
+        return;
+    }
+    qCDebug(chatterinoPubSub) << "Listen to topic" << topic;
+
+    this->listenToTopic(topic);
+}
+
+void PubSub::unlistenPinnedChat()
+{
+    this->unlistenPrefix("pinned-chat-updates-v1.");
 }
 
 void PubSub::unlistenPrefix(const QString &prefix)
@@ -525,6 +551,7 @@ void PubSub::handleUnlistenResponse(const NonceInfo &info, bool failed)
 void PubSub::handleMessageResponse(const PubSubMessageMessage &message)
 {
     QString topic = message.topic;
+    // QString uid =
 
     if (topic.startsWith("community-points-channel-v1."))
     {
@@ -544,11 +571,105 @@ void PubSub::handleMessageResponse(const PubSubMessageMessage &message)
             case PubSubCommunityPointsChannelV1Message::Type::RewardRedeemed: {
                 auto redemption =
                     innerMessage.data.value("redemption").toObject();
-                this->pointReward.redeemed.invoke(redemption);
+                this->signals.pointRewardRedeemed.invoke(redemption);
             }
             break;
 
             case PubSubCommunityPointsChannelV1Message::Type::INVALID:
+            default: {
+                qCDebug(chatterinoPubSub)
+                    << "Invalid point event type:" << innerMessage.typeString;
+            }
+            break;
+        }
+    }
+    else if (topic.startsWith("pinned-chat-updates-v1."))
+    {
+        auto oInnerMessage =
+            message.toInner<PubSubPinnedChatV1Message>();
+        if (!oInnerMessage)
+        {
+            return;
+        }
+
+        auto innerMessage = *oInnerMessage;
+
+        auto topicParts = topic.split(".");
+        assert(topicParts.length() == 2);
+
+        // Channel ID where the moderator actions are coming from
+        auto channelID = topicParts[1];
+        auto channel = getApp()->getTwitch()->getChannelOrEmptyByID(channelID);
+        if (!channel || channel->isEmpty())
+        {
+            // channel not open in chatterino, ignore message
+            return;
+        }
+
+        auto *twitchChannel = dynamic_cast<TwitchChannel *>(channel.get());
+        if (!twitchChannel)
+        {
+            return;
+        }
+
+        switch (innerMessage.type)
+        {
+            case PubSubPinnedChatV1Message::Type::PinMessage: {
+                qDebug(chatterinoPubSub) << "Pinned Chat | Pin Message";
+
+                auto data = innerMessage.data;
+                auto fragments = data.value("message").toObject().value("content").toObject().value("fragments").toArray();
+                QString message;
+
+                for (auto fragment : fragments)
+                {
+                    message.append(fragment.toObject().value("text").toString());
+                }
+
+                TwitchChannel::PinnedChat pinnedChat {
+                    .pinnedBy = {
+                        .id = data.value("pinned_by").toObject().value("id").toString(),
+                        .displayName = data.value("pinned_by").toObject().value("display_name").toString()
+                    },
+                    .message = message,
+                    .startsAt = data.value("message").toObject().value("starts_at").toInt(),
+                    .updatedAt = data.value("message").toObject().value("updated_at").toInt(),
+                    .endsAt = data.value("message").toObject().value("ends_at").toInt({}),
+                    .sentAt = data.value("message").toObject().value("sent_at").toInt(),
+                };
+
+                twitchChannel->setPinnedChat(pinnedChat);
+
+            }
+            break;
+
+            case PubSubPinnedChatV1Message::Type::UpdateMessage: {
+                qDebug(chatterinoPubSub) << "Pinned Chat | Update Message";
+                auto data = innerMessage.data;
+
+                auto pinnedChatResult = twitchChannel->getPinnedChat();
+                if (!pinnedChatResult.has_value())
+                {
+                    break; 
+                }
+
+                auto pinnedChat = pinnedChatResult.value();
+                
+                pinnedChat.updatedAt = data.value("message").toObject().value("updated_at").toInt();
+                pinnedChat.endsAt = data.value("message").toObject().value("ends_at").toInt({});
+                
+                twitchChannel->setPinnedChat(pinnedChat);
+            }
+            break;
+
+            case PubSubPinnedChatV1Message::Type::UnpinMessage: {
+                qDebug(chatterinoPubSub) << "Pinned Chat | Unpin Message";
+
+                twitchChannel->setPinnedChat({});
+            }
+            break;
+
+            case PubSubPinnedChatV1Message::Type::INVALID:
             default: {
                 qCDebug(chatterinoPubSub)
                     << "Invalid point event type:" << innerMessage.typeString;

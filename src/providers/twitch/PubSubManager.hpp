@@ -4,6 +4,7 @@
 #include "providers/twitch/PubSubWebsocket.hpp"
 #include "util/ExponentialBackoff.hpp"
 #include "util/OnceFlag.hpp"
+#include "widgets/splits/SplitToast.hpp"
 
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ssl/context.hpp>
@@ -80,8 +81,8 @@ public:
     void initialize();
 
     struct {
-        Signal<const QJsonObject &> redeemed;
-    } pointReward;
+        Signal<const QJsonObject &> pointRewardRedeemed;
+    } signals;
 
     /**
      * Listen to incoming channel point redemptions in the given channel.
@@ -91,6 +92,10 @@ public:
      */
     void listenToChannelPointRewards(const QString &channelID);
     void unlistenChannelPointRewards();
+
+    // TODO: add tests?
+    void listenToPinnedChat(const QString &channelID);
+    void unlistenPinnedChat();
 
     struct {
         std::atomic<uint32_t> connectionsClosed{0};

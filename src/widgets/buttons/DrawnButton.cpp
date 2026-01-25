@@ -93,6 +93,7 @@ void DrawnButton::paintContent(QPainter &painter)
 
     auto thickness = this->getThickness();
     auto padding = this->getPadding();
+    auto rotation = this->getRotation();
 
     switch (this->symbol)
     {
@@ -101,6 +102,10 @@ void DrawnButton::paintContent(QPainter &painter)
             pen.setColor(fg);
             pen.setWidth(thickness);
             painter.setPen(pen);
+
+            painter.translate(rect().width()/2.0, rect().height()/2.0);
+            painter.rotate(rotation);
+            painter.translate(rect().width()/-2.0, rect().height()/-2.0);
 
             auto innerSize = this->rect().size();
             innerSize.setHeight(innerSize.width());
@@ -142,6 +147,10 @@ void DrawnButton::paintContent(QPainter &painter)
             pen.setWidth(thickness);
             painter.setPen(pen);
 
+            painter.translate(rect().width()/2.0, rect().height()/2.0);
+            painter.rotate(rotation);
+            painter.translate(rect().width()/-2.0, rect().height()/-2.0);
+            
             QRect centerBox;
             centerBox.setSize({thickness, thickness});
             centerBox.moveCenter(rect().center());
@@ -175,6 +184,14 @@ int DrawnButton::getThickness() const
 
     return std::max(1, static_cast<int>(
                            std::round(static_cast<double>(v) * this->scale())));
+}
+
+int DrawnButton::getRotation() const
+{
+    auto v = this->options.rotation.value_or(
+        this->symbolOptions.rotation.value_or(0));
+
+    return v;
 }
 
 QColor DrawnButton::getBackground() const

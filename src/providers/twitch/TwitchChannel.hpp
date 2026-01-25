@@ -16,6 +16,7 @@
 #include <boost/circular_buffer/space_optimized.hpp>
 #include <boost/signals2.hpp>
 #include <IrcMessage>
+#include <pajlada/signals/signal.hpp>
 #include <pajlada/signals/signalholder.hpp>
 #include <QColor>
 #include <QElapsedTimer>
@@ -157,6 +158,21 @@ public:
          * 0 = slow mode off
          */
         int slowMode = 0;
+    };
+
+    struct PinnedChat {
+        struct PinnedBy {
+            QString id;
+            QString displayName;
+        };
+
+        PinnedBy pinnedBy;
+        QString message;
+
+        int startsAt;
+        int updatedAt;
+        std::optional<int> endsAt;
+        int sentAt;
     };
 
     explicit TwitchChannel(const QString &channelName, bool isWatching = false);
@@ -346,6 +362,10 @@ public:
     const QString &getDisplayName() const override;
     void updateDisplayName(const QString &displayName);
 
+    std::optional<PinnedChat> getPinnedChat();
+    void setPinnedChat(std::optional<PinnedChat> pinnedChat);
+    pajlada::Signals::NoArgSignal pinnedChatChanged;
+
 private:
     struct NameOptions {
         // displayName is the non-CJK-display name for this user
@@ -496,6 +516,8 @@ private:
     QElapsedTimer titleRefreshedTimer_;
     QElapsedTimer clipCreationTimer_;
     bool isClipCreationInProgress{false};
+
+    std::optional<PinnedChat> pinnedChat_;
 
     /**
      * This channels 7TV user-id,

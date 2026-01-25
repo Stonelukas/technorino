@@ -60,6 +60,7 @@
 #include <rapidjson/document.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace chatterino {
 
@@ -751,6 +752,7 @@ void TwitchChannel::roomIdChanged()
     this->refreshSevenTVChannelEmotes(false);
     this->joinBttvChannel();
     this->listenSevenTVCosmetics();
+    // refresh currently pinned chat
     getApp()->getTwitchLiveController()->add(
         std::dynamic_pointer_cast<TwitchChannel>(shared_from_this()));
 }
@@ -1561,6 +1563,7 @@ void TwitchChannel::refreshPubSub()
     auto currentAccount = getApp()->getAccounts()->twitch.getCurrent();
 
     getApp()->getTwitchPubSub()->listenToChannelPointRewards(roomId);
+    getApp()->getTwitchPubSub()->listenToPinnedChat(roomId);
 
     if (currentAccount->isAnon())
     {
@@ -2485,6 +2488,17 @@ void TwitchChannel::upsertPersonalSeventvEmotes(
     cloned->elements = std::move(elements);
 
     this->replaceMessage(message.value(), cloned);
+}
+
+std::optional<TwitchChannel::PinnedChat> TwitchChannel::getPinnedChat() {
+    return this->pinnedChat_;
+}
+
+void TwitchChannel::setPinnedChat(std::optional<PinnedChat> pinnedChat) {
+    qDebug() << "SET PINNED: " << this->getDisplayName();
+    this->pinnedChat_ = std::move(pinnedChat);
+
+    this->pinnedChatChanged.invoke();
 }
 
 }  // namespace chatterino

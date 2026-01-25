@@ -47,6 +47,7 @@
 #include "widgets/splits/SplitInput.hpp"
 #include "widgets/TooltipWidget.hpp"
 #include "widgets/Window.hpp"
+#include "widgets/splits/SplitToast.hpp"
 
 #include <magic_enum/magic_enum_flags.hpp>
 #include <QApplication>
@@ -306,6 +307,7 @@ ChannelView::ChannelView(InternalCtor /*tag*/, QWidget *parent, Split *split,
     : BaseWidget(parent)
     , channel_(Channel::getEmpty())
     , split_(split)
+    , toast_(new SplitToast(this))
     , scrollBar_(new Scrollbar(messagesLimit, this))
     , highlightAnimation_(this)
     , context_(context)
@@ -380,7 +382,8 @@ void ChannelView::initializeLayout()
     this->goToBottom_->setStyleSheet(
         "background-color: rgba(0,0,0,0.66); color: #FFF;");
     this->goToBottom_->setVisible(false);
-
+    this->toast_->setVisible(false);
+        
     QObject::connect(this->goToBottom_, &Button::leftClicked, this, [this] {
         QTimer::singleShot(180, this, [this] {
             this->scrollBar_->scrollToBottom(
@@ -458,6 +461,10 @@ void ChannelView::initializeSignals()
 Scrollbar *ChannelView::scrollbar()
 {
     return this->scrollBar_;
+}
+
+SplitToast *ChannelView::toast() {
+    return this->toast_;
 }
 
 bool ChannelView::pausable() const
@@ -1366,6 +1373,10 @@ void ChannelView::resizeEvent(QResizeEvent * /*event*/)
 
     this->goToBottom_->setGeometry(0, this->height() - int(this->scale() * 26),
                                    this->width(), int(this->scale() * 26));
+
+    int paddingX = 20;
+    int paddingY = 10;
+    this->toast_->setGeometry(paddingX, paddingY, this->width()-(2*paddingX), 80);
 
     this->scrollBar_->raise();
 

@@ -6,9 +6,11 @@
 #include "messages/LimitedQueueSnapshot.hpp"
 #include "messages/MessageFlag.hpp"
 #include "messages/Selection.hpp"
+#include "providers/twitch/TwitchChannel.hpp"
 #include "util/ThreadGuard.hpp"
 #include "widgets/BaseWidget.hpp"
 #include "widgets/TooltipWidget.hpp"
+#include "widgets/splits/SplitToast.hpp"
 
 #include <pajlada/signals/signal.hpp>
 #include <QGestureEvent>
@@ -21,6 +23,7 @@
 #include <QWheelEvent>
 #include <QWidget>
 
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -212,6 +215,7 @@ public:
     void setIsOverlay(bool isOverlay);
 
     Scrollbar *scrollbar();
+    SplitToast *toast();
 
     using ChannelViewID = std::size_t;
     ///
@@ -383,6 +387,7 @@ private:
     /// @see #hasSourceChannel()
     ChannelPtr sourceChannel_ = nullptr;
     Split *split_;
+    SplitToast *toast_;
 
     Scrollbar *scrollBar_;
     LabelButton *goToBottom_{};
