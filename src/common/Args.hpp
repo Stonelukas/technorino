@@ -65,6 +65,7 @@ public:
     std::optional<WindowLayout> customChannelLayout;
     std::optional<Channel> activateChannel;
     std::optional<QString> initialLogin;
+    std::optional<QString> ipcName;  // --ipc-name override for IPC queue
     bool verbose{};
     bool safeMode{};
 

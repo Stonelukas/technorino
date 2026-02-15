@@ -144,6 +144,12 @@ Args::Args(const QApplication &app, const Paths &paths)
         "specified, Twitch is assumed.",
         "t:channel");
 
+    QCommandLineOption ipcNameOption(
+        "ipc-name",
+        "Override the IPC queue name (default: chatterino_gui). "
+        "Useful for running multiple instances.",
+        "name");
+
 #ifndef NDEBUG
     QCommandLineOption useLocalEventsubOption(
         "use-local-eventsub",
@@ -162,6 +168,7 @@ Args::Args(const QApplication &app, const Paths &paths)
         loginOption,
         channelLayout,
         activateOption,
+        ipcNameOption,
 #ifndef NDEBUG
         useLocalEventsubOption,
 #endif
@@ -229,6 +236,11 @@ Args::Args(const QApplication &app, const Paths &paths)
             parseActivateOption(parser.value(activateOption));
     }
 
+    if (parser.isSet(ipcNameOption))
+    {
+        this->ipcName = parser.value(ipcNameOption);
+    }
+
 #ifndef NDEBUG
     if (parser.isSet(useLocalEventsubOption))
     {
@@ -242,6 +254,7 @@ Args::Args(const QApplication &app, const Paths &paths)
                                                              loginOption,
                                                              channelLayout,
                                                              activateOption,
+                                                             ipcNameOption,
                                                          });
 }
 

@@ -217,7 +217,8 @@ Application::Application(Settings &_settings, const Paths &paths,
 #ifdef CHATTERINO_HAVE_PLUGINS
     , plugins(new PluginController(paths))
 #endif
-    , nmServer(new NativeMessagingServer())
+    , nmServer(new NativeMessagingServer(
+          _args.ipcName.value_or(QStringLiteral("chatterino_gui"))))
     , updates(_updates)
 {
 }

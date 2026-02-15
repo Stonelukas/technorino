@@ -50,7 +50,8 @@ void writeToCout(const QByteArray &array);
 class NativeMessagingServer final
 {
 public:
-    NativeMessagingServer();
+    explicit NativeMessagingServer(
+        const QString &queueName = QStringLiteral("chatterino_gui"));
     NativeMessagingServer(const NativeMessagingServer &) = delete;
     NativeMessagingServer(NativeMessagingServer &&) = delete;
     NativeMessagingServer &operator=(const NativeMessagingServer &) = delete;
@@ -78,6 +79,7 @@ private:
 
     void syncChannels(const QJsonArray &twitchChannels);
 
+    std::string queueName_;
     ReceiverThread *thread;
 
     /// This vector contains all channels that are open the user's browser.

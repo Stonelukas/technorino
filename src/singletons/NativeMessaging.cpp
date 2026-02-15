@@ -25,6 +25,13 @@
 #include <QSettings>
 #include <QStringBuilder>
 
+#include "common/Channel.hpp"
+#include "singletons/WindowManager.hpp"
+#include "widgets/Notebook.hpp"
+#include "widgets/Window.hpp"
+#include "widgets/splits/Split.hpp"
+#include "widgets/splits/SplitContainer.hpp"
+
 #ifdef Q_OS_WIN
 #    include "widgets/AttachedWindow.hpp"
 #endif
@@ -227,15 +234,16 @@ void writeToCout(const QByteArray &array)
 }  // namespace nm::client
 
 // SERVER
-NativeMessagingServer::NativeMessagingServer()
-    : thread(new ReceiverThread(*this))
+NativeMessagingServer::NativeMessagingServer(const QString &queueName)
+    : queueName_(queueName.toStdString())
+    , thread(new ReceiverThread(*this))
 {
     this->thread->setObjectName("C2NMReceiver");
 }
 
 NativeMessagingServer::~NativeMessagingServer()
 {
-    if (!ipc::IpcQueue::remove("chatterino_gui"))
+    if (!ipc::IpcQueue::remove(this->queueName_.c_str()))
     {
         qCWarning(chatterinoNativeMessage) << "Failed to remove message queue";
     }
@@ -267,8 +275,8 @@ NativeMessagingServer::ReceiverThread::ReceiverThread(
 
 void NativeMessagingServer::ReceiverThread::run()
 {
-    auto [messageQueue, error] =
-        ipc::IpcQueue::tryReplaceOrCreate("chatterino_gui", 100, MESSAGE_SIZE);
+    auto [messageQueue, error] = ipc::IpcQueue::tryReplaceOrCreate(
+        this->parent_.queueName_.c_str(), 100, MESSAGE_SIZE);
 
     if (!error.isEmpty())
     {
@@ -360,6 +368,39 @@ void NativeMessagingServer::ReceiverThread::handleSelect(
             if (getApp()->getTwitch()->getWatchingChannel().get() != channel)
             {
                 getApp()->getTwitch()->setWatchingChannel(channel);
+            }
+
+            // Tab switching: find existing tab or create new one
+            auto &nb = getApp()->getWindows()->getMainWindow().getNotebook();
+            for (int i = 0; i < nb.getPageCount(); i++)
+            {
+                auto *sc =
+                    dynamic_cast<SplitContainer *>(nb.getPageAt(i));
+                if (!sc)
+                {
+                    continue;
+                }
+                for (auto *split : sc->getSplits())
+                {
+                    if (split->getChannel()->getName().compare(
+                            name, Qt::CaseInsensitive) == 0)
+                    {
+                        nb.select(sc);
+                        return;
+                    }
+                }
+            }
+
+            // Channel not found — create new tab
+            auto *page = nb.addPage(true);
+            if (page)
+            {
+                auto *split = page->appendNewSplit(false);
+                if (split)
+                {
+                    split->setChannel(
+                        IndirectChannel(channel, Channel::Type::Twitch));
+                }
             }
         }
 
