@@ -1551,6 +1551,42 @@ void TwitchChannel::loadRecentMessagesReconnect()
         limit, this->lastConnectedAt_, now, true);
 }
 
+std::optional<TwitchChannel::PinnedChat> TwitchChannel::getPinnedChat() const
+{
+    return *this->pinnedChat_.accessConst();
+}
+
+void TwitchChannel::setPinnedChat(const PinnedChat &pin)
+{
+    {
+        auto access = this->pinnedChat_.access();
+        *access = pin;
+    }
+    this->pinnedChatChanged.invoke();
+}
+
+void TwitchChannel::updatePinnedChat(std::optional<int> endsAt, int updatedAt)
+{
+    {
+        auto access = this->pinnedChat_.access();
+        if (access->has_value())
+        {
+            (*access)->endsAt = endsAt;
+            (*access)->updatedAt = updatedAt;
+        }
+    }
+    this->pinnedChatChanged.invoke();
+}
+
+void TwitchChannel::clearPinnedChat()
+{
+    {
+        auto access = this->pinnedChat_.access();
+        *access = std::nullopt;
+    }
+    this->pinnedChatChanged.invoke();
+}
+
 void TwitchChannel::refreshPubSub()
 {
     if (getApp()->isTest())
@@ -1567,6 +1603,7 @@ void TwitchChannel::refreshPubSub()
     auto currentAccount = getApp()->getAccounts()->twitch.getCurrent();
 
     getApp()->getTwitchPubSub()->listenToChannelPointRewards(roomId);
+    getApp()->getTwitchPubSub()->listenToPinnedChatUpdates(roomId);
 
     if (currentAccount->isAnon())
     {

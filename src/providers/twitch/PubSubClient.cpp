@@ -7,6 +7,7 @@
 #include "common/QLogging.hpp"
 #include "providers/twitch/PubSubManager.hpp"
 #include "providers/twitch/PubSubMessages.hpp"
+#include "providers/twitch/pubsubmessages/PinnedChat.hpp"
 
 namespace chatterino {
 
@@ -162,38 +163,83 @@ void PubSubClient::handleResponse(const PubSubMessage &message)
 
 void PubSubClient::handleMessageResponse(const PubSubMessageMessage &message)
 {
-    if (!message.topic.startsWith("community-points-channel-v1."))
+    if (message.topic.startsWith("community-points-channel-v1."))
     {
-        return;
-    }
-
-    auto oInnerMessage =
-        message.toInner<PubSubCommunityPointsChannelV1Message>();
-    if (!oInnerMessage)
-    {
-        qCDebug(chatterinoPubSub)
-            << "Malformed community-points-channel-v1 message";
-        return;
-    }
-
-    const auto &innerMessage = *oInnerMessage;
-
-    switch (innerMessage.type)
-    {
-        case PubSubCommunityPointsChannelV1Message::Type::
-            AutomaticRewardRedeemed:
-        case PubSubCommunityPointsChannelV1Message::Type::RewardRedeemed: {
-            auto redemption = innerMessage.data.value("redemption").toObject();
-            this->manager_.pointReward.redeemed.invoke(redemption);
-        }
-        break;
-
-        case PubSubCommunityPointsChannelV1Message::Type::INVALID:
-        default: {
+        auto oInnerMessage =
+            message.toInner<PubSubCommunityPointsChannelV1Message>();
+        if (!oInnerMessage)
+        {
             qCDebug(chatterinoPubSub)
-                << "Invalid point event type:" << innerMessage.typeString;
+                << "Malformed community-points-channel-v1 message";
+            return;
         }
-        break;
+
+        const auto &innerMessage = *oInnerMessage;
+
+        switch (innerMessage.type)
+        {
+            case PubSubCommunityPointsChannelV1Message::Type::
+                AutomaticRewardRedeemed:
+            case PubSubCommunityPointsChannelV1Message::Type::RewardRedeemed: {
+                auto redemption =
+                    innerMessage.data.value("redemption").toObject();
+                this->manager_.pointReward.redeemed.invoke(redemption);
+            }
+            break;
+
+            case PubSubCommunityPointsChannelV1Message::Type::INVALID:
+            default: {
+                qCDebug(chatterinoPubSub)
+                    << "Invalid point event type:" << innerMessage.typeString;
+            }
+            break;
+        }
+    }
+    else if (message.topic.startsWith("pinned-chat-updates-v1."))
+    {
+        auto oInnerMessage =
+            message.toInner<PubSubPinnedChatUpdatesV1Message>();
+        if (!oInnerMessage)
+        {
+            qCDebug(chatterinoPubSub)
+                << "Malformed pinned-chat-updates-v1 message";
+            return;
+        }
+
+        const auto &innerMessage = *oInnerMessage;
+
+        auto topicParts = message.topic.split(".");
+        assert(topicParts.length() == 2);
+        auto channelID = topicParts[1];
+
+        switch (innerMessage.type)
+        {
+            case PubSubPinnedChatUpdatesV1Message::Type::PinMessage: {
+                this->manager_.pinnedChatUpdate.pinned.invoke(
+                    channelID, innerMessage.data);
+            }
+            break;
+
+            case PubSubPinnedChatUpdatesV1Message::Type::UpdateMessage: {
+                this->manager_.pinnedChatUpdate.updated.invoke(
+                    channelID, innerMessage.data);
+            }
+            break;
+
+            case PubSubPinnedChatUpdatesV1Message::Type::UnpinMessage: {
+                this->manager_.pinnedChatUpdate.unpinned.invoke(
+                    channelID, innerMessage.data);
+            }
+            break;
+
+            case PubSubPinnedChatUpdatesV1Message::Type::INVALID:
+            default: {
+                qCDebug(chatterinoPubSub)
+                    << "Invalid pinned chat event type:"
+                    << innerMessage.typeString;
+            }
+            break;
+        }
     }
 }
 

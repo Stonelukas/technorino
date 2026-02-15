@@ -32,8 +32,8 @@ class PubSubManagerPrivate;
  */
 class PubSub
 {
-    template <typename T>
-    using Signal = pajlada::Signals::Signal<T>;
+    template <typename... Args>
+    using Signal = pajlada::Signals::Signal<Args...>;
 
 public:
     PubSub(const QString &host,
@@ -49,6 +49,12 @@ public:
         Signal<const QJsonObject &> redeemed;
     } pointReward;
 
+    struct {
+        Signal<const QString &, const QJsonObject &> pinned;
+        Signal<const QString &, const QJsonObject &> updated;
+        Signal<const QString &, const QJsonObject &> unpinned;
+    } pinnedChatUpdate;
+
     /**
      * Listen to incoming channel point redemptions in the given channel.
      * This topic is relevant for everyone.
@@ -56,6 +62,13 @@ public:
      * PubSub topic: community-points-channel-v1.{channelID}
      */
     void listenToChannelPointRewards(const QString &channelID);
+
+    /**
+     * Listen to incoming pinned chat updates in the given channel.
+     *
+     * PubSub topic: pinned-chat-updates-v1.{channelID}
+     */
+    void listenToPinnedChatUpdates(const QString &channelID);
 
     struct {
         std::atomic<uint32_t> messagesReceived{0};

@@ -24,6 +24,7 @@ class SplitHeader;
 class SplitInput;
 class SplitContainer;
 class SplitOverlay;
+class SplitToast;
 class SelectChannelDialog;
 class OverlayWindow;
 
@@ -167,6 +168,7 @@ private:
     ChannelView *const view_;
     SplitInput *const input_;
     SplitOverlay *const overlay_;
+    SplitToast *const toast_;
 
     QPointer<OverlayWindow> overlayWindow_;
 

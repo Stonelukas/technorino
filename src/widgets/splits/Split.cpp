@@ -41,6 +41,7 @@
 #include "widgets/splits/SplitHeader.hpp"
 #include "widgets/splits/SplitInput.hpp"
 #include "widgets/splits/SplitOverlay.hpp"
+#include "widgets/splits/SplitToast.hpp"
 #include "widgets/Window.hpp"
 
 #include <QApplication>
@@ -95,6 +96,7 @@ Split::Split(QWidget *parent)
                             getSettings()->scrollbackSplitLimit))
     , input_(new SplitInput(this))
     , overlay_(new SplitOverlay(this))
+    , toast_(new SplitToast(this))
 {
     this->setMouseTracking(true);
     this->view_->setPausable(true);
@@ -211,6 +213,7 @@ Split::Split(QWidget *parent)
 
     this->header_->updateIcons();
     this->overlay_->hide();
+    this->toast_->hide();
 
     this->setSizePolicy(QSizePolicy::MinimumExpanding,
                         QSizePolicy::MinimumExpanding);
@@ -899,6 +902,44 @@ void Split::setChannel(IndirectChannel newChannel)
             this->actionRequested.invoke(Action::RefreshTab);
         });
 
+    if (auto *tc = dynamic_cast<TwitchChannel *>(newChannel.get().get()))
+    {
+        auto positionToast = [this] {
+            this->toast_->setGeometry(0, this->header_->height(),
+                                      this->width(),
+                                      this->toast_->preferredHeight());
+            this->toast_->raise();
+        };
+
+        this->channelSignalHolder_.managedConnect(
+            tc->pinnedChatChanged, [this, tc, positionToast] {
+                auto pin = tc->getPinnedChat();
+                if (pin.has_value())
+                {
+                    this->toast_->showPinnedChat(
+                        pin->pinnedBy.displayName, pin->message,
+                        pin->endsAt);
+                    positionToast();
+                }
+                else
+                {
+                    this->toast_->clearPinnedChat();
+                }
+            });
+
+        auto pin = tc->getPinnedChat();
+        if (pin.has_value())
+        {
+            this->toast_->showPinnedChat(pin->pinnedBy.displayName,
+                                         pin->message, pin->endsAt);
+            positionToast();
+        }
+    }
+    else
+    {
+        this->toast_->clearPinnedChat();
+    }
+
     QObject::connect(
         this->view_, &ChannelView::messageAddedToChannel, this,
         [this](MessagePtr &message) {
@@ -1031,6 +1072,13 @@ void Split::resizeEvent(QResizeEvent *event)
     BaseWidget::resizeEvent(event);
 
     this->overlay_->setGeometry(this->rect());
+
+    if (this->toast_->isVisible())
+    {
+        this->toast_->setGeometry(0, this->header_->height(), this->width(),
+                                  this->toast_->preferredHeight());
+        this->toast_->raise();
+    }
 }
 
 void Split::enterEvent(QEnterEvent * /*event*/)

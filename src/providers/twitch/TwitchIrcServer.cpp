@@ -38,6 +38,7 @@
 #include <pajlada/signals/signal.hpp>
 #include <pajlada/signals/signalholder.hpp>
 #include <QCoreApplication>
+#include <QJsonArray>
 #include <QMetaEnum>
 
 #include <cassert>
@@ -251,6 +252,93 @@ void TwitchIrcServer::initialize()
                 if (auto *channel = dynamic_cast<TwitchChannel *>(chan.get()))
                 {
                     channel->addChannelPointReward(reward);
+                }
+            });
+        });
+
+    // Pinned chat: pin
+    this->signalHolder.managedConnect(
+        getApp()->getTwitchPubSub()->pinnedChatUpdate.pinned,
+        [this](const auto &channelID, const auto &data) {
+            auto pinnedBy = data.value("pinned_by").toObject();
+            auto msg = data.value("message").toObject();
+
+            QString messageText;
+            auto fragments = msg.value("content")
+                                 .toObject()
+                                 .value("fragments")
+                                 .toArray();
+            for (const auto &frag : fragments)
+            {
+                messageText += frag.toObject().value("text").toString();
+            }
+
+            TwitchChannel::PinnedChat pin;
+            pin.pinnedBy.id = pinnedBy.value("id").toString();
+            pin.pinnedBy.displayName =
+                pinnedBy.value("display_name").toString();
+            pin.message = messageText;
+            pin.startsAt = msg.value("starts_at").toInt();
+            pin.updatedAt = msg.value("updated_at").toInt();
+            pin.sentAt = msg.value("sent_at").toInt();
+            auto endsAtVal = msg.value("ends_at");
+            if (!endsAtVal.isUndefined() && !endsAtVal.isNull())
+            {
+                pin.endsAt = endsAtVal.toInt();
+            }
+
+            auto chan = this->getChannelOrEmptyByID(channelID);
+            postToThread([chan, pin] {
+                if (isAppAboutToQuit())
+                {
+                    return;
+                }
+                if (auto *channel = dynamic_cast<TwitchChannel *>(chan.get()))
+                {
+                    channel->setPinnedChat(pin);
+                }
+            });
+        });
+
+    // Pinned chat: update
+    this->signalHolder.managedConnect(
+        getApp()->getTwitchPubSub()->pinnedChatUpdate.updated,
+        [this](const auto &channelID, const auto &data) {
+            auto msg = data.value("message").toObject();
+            auto updatedAt = msg.value("updated_at").toInt();
+            std::optional<int> endsAt;
+            auto endsAtVal = msg.value("ends_at");
+            if (!endsAtVal.isUndefined() && !endsAtVal.isNull())
+            {
+                endsAt = endsAtVal.toInt();
+            }
+
+            auto chan = this->getChannelOrEmptyByID(channelID);
+            postToThread([chan, endsAt, updatedAt] {
+                if (isAppAboutToQuit())
+                {
+                    return;
+                }
+                if (auto *channel = dynamic_cast<TwitchChannel *>(chan.get()))
+                {
+                    channel->updatePinnedChat(endsAt, updatedAt);
+                }
+            });
+        });
+
+    // Pinned chat: unpin
+    this->signalHolder.managedConnect(
+        getApp()->getTwitchPubSub()->pinnedChatUpdate.unpinned,
+        [this](const auto &channelID, const auto & /*data*/) {
+            auto chan = this->getChannelOrEmptyByID(channelID);
+            postToThread([chan] {
+                if (isAppAboutToQuit())
+                {
+                    return;
+                }
+                if (auto *channel = dynamic_cast<TwitchChannel *>(chan.get()))
+                {
+                    channel->clearPinnedChat();
                 }
             });
         });

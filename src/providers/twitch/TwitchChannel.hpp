@@ -163,6 +163,21 @@ public:
         int slowMode = 0;
     };
 
+    struct PinnedChat {
+        struct PinnedBy {
+            QString id;
+            QString displayName;
+        };
+
+        PinnedBy pinnedBy;
+        QString message;
+
+        int startsAt = 0;
+        int updatedAt = 0;
+        std::optional<int> endsAt;
+        int sentAt = 0;
+    };
+
     explicit TwitchChannel(const QString &channelName, bool isWatching = false);
     ~TwitchChannel() override;
 
@@ -314,6 +329,13 @@ public:
     pajlada::Signals::NoArgSignal streamStatusChanged;
 
     pajlada::Signals::NoArgSignal roomModesChanged;
+
+    pajlada::Signals::NoArgSignal pinnedChatChanged;
+
+    std::optional<PinnedChat> getPinnedChat() const;
+    void setPinnedChat(const PinnedChat &pin);
+    void updatePinnedChat(std::optional<int> endsAt, int updatedAt);
+    void clearPinnedChat();
 
     // Channel point rewards
     void addQueuedRedemption(const QString &rewardId,
@@ -482,6 +504,7 @@ private:
         badgeSets_;  // "subscribers": { "0": ... "3": ... "6": ...
     UniqueAccess<std::vector<CheerEmoteSet>> cheerEmoteSets_;
     UniqueAccess<std::map<QString, ChannelPointReward>> channelPointRewards_;
+    UniqueAccess<std::optional<PinnedChat>> pinnedChat_;
     boost::circular_buffer_space_optimized<QueuedRedemption>
         waitingRedemptions_{MAX_QUEUED_REDEMPTIONS};
 
