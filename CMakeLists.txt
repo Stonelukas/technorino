@@ -320,4 +320,9 @@ if(BUILD_BENCHMARKS)
     add_subdirectory(benchmarks)
 endif()
 
+option(BUILD_TOOLS "Build Technorino CLI tools" ON)
+if(BUILD_TOOLS)
+    add_subdirectory(tools/ipc-sender)
+endif()
+
 feature_summary(WHAT ALL)
