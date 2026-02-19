@@ -23,6 +23,11 @@ struct IvrSubage {
     const QString subTier;
     const int totalSubMonths;
     const QString followingSince;
+    // F8: extended sub info
+    const int daysRemaining;
+    const QString endsAt;
+    const bool isGifted;
+    const QString giftedBy;
 
     IvrSubage(const QJsonObject &root)
         : isSubHidden(root.value("statusHidden").toBool())
@@ -31,6 +36,25 @@ struct IvrSubage {
         , totalSubMonths(
               root.value("cumulative").toObject().value("months").toInt())
         , followingSince(root.value("followedAt").toString())
+        , daysRemaining(
+              root.value("cumulative").toObject().value("daysRemaining").toInt())
+        , endsAt(root.value("meta").toObject().value("endsAt").toString())
+        , isGifted(!root.value("meta").toObject().value("giftMeta").isNull())
+        , giftedBy(root.value("meta")
+                       .toObject()
+                       .value("giftMeta")
+                       .toObject()
+                       .value("gifter")
+                       .isNull()
+                   ? "anonymous"
+                   : root.value("meta")
+                         .toObject()
+                         .value("giftMeta")
+                         .toObject()
+                         .value("gifter")
+                         .toObject()
+                         .value("login")
+                         .toString())
     {
     }
 };
@@ -41,6 +65,11 @@ struct IvrResolve {
     const bool isBot;
     const bool isStaff;
     const bool isExStaff;
+    // F4: ban reason, F6: bio, L3: chatter count, L4: last broadcast
+    const QString banReason;
+    const QString userBio;
+    const int chatterCount;
+    const QString lastBroadcastStartedAt;
 
     IvrResolve(QJsonArray arr)
         : isPartner(arr.at(0)
@@ -75,6 +104,17 @@ struct IvrResolve {
                          .value("isStaff")
                          .toBool() &&
                     !arr.at(0).isUndefined())
+        , banReason(arr.at(0).toObject().value("banReason").toString())
+        , userBio(arr.at(0).toObject().value("bio").toString())
+        , chatterCount(arr.at(0).toObject().value("chatterCount").isNull()
+                       ? -1
+                       : arr.at(0).toObject().value("chatterCount").toInt())
+        , lastBroadcastStartedAt(arr.at(0)
+                                     .toObject()
+                                     .value("lastBroadcast")
+                                     .toObject()
+                                     .value("startedAt")
+                                     .toString())
     {
     }
 };

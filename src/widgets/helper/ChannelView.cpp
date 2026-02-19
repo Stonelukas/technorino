@@ -611,6 +611,11 @@ void ChannelView::setIsOverlay(bool isOverlay)
     this->themeChangedEvent();
 }
 
+void ChannelView::setModerationModeUsercard()
+{
+    this->moderationModeUsercard_ = true;
+}
+
 void ChannelView::setupHighlightAnimationColors()
 {
     this->highlightAnimation_.setStartValue(
@@ -1459,6 +1464,12 @@ MessageElementFlags ChannelView::getFlags() const
     if (!this->canReplyToMessages())
     {
         flags.unset(MessageElementFlag::ReplyButton);
+    }
+
+    // H4: mod action buttons in usercard message list
+    if (this->moderationModeUsercard_)
+    {
+        flags.set(MessageElementFlag::ModeratorUsercard);
     }
 
     return flags;
@@ -2537,7 +2548,8 @@ void ChannelView::handleMouseClick(QMouseEvent *event,
                             const bool isFirstWord =
                                 split->getInput().isEditFirstWord();
                             auto userMention = formatUserMention(
-                                link.value, isFirstWord, commaMention);
+                                link.value, isFirstWord, commaMention,
+                                getSettings()->lowercaseUsernames);
                             insertText("@" + userMention + " ");
                         }
                         break;

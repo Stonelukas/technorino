@@ -6,6 +6,7 @@
 
 #include "Application.hpp"
 #include "controllers/accounts/AccountController.hpp"
+#include "singletons/Settings.hpp"
 #include "controllers/completion/sources/Helpers.hpp"
 #include "controllers/emotes/EmoteController.hpp"
 #include "providers/bttv/BttvEmotes.hpp"
@@ -121,17 +122,27 @@ void EmoteSource::initializeFromChannel(const Channel *channel)
             }
 
             // TODO extract "Channel {BetterTTV,7TV,FrankerFaceZ}" text into a #define.
-            if (auto bttv = tc->bttvEmotes())
+            // H2: per-provider completion toggles
+            if (getSettings()->enableBTTVCompletion)
             {
-                addEmotes(emotes, *bttv, "Channel BetterTTV");
+                if (auto bttv = tc->bttvEmotes())
+                {
+                    addEmotes(emotes, *bttv, "Channel BetterTTV");
+                }
             }
-            if (auto ffz = tc->ffzEmotes())
+            if (getSettings()->enableFFZCompletion)
             {
-                addEmotes(emotes, *ffz, "Channel FrankerFaceZ");
+                if (auto ffz = tc->ffzEmotes())
+                {
+                    addEmotes(emotes, *ffz, "Channel FrankerFaceZ");
+                }
             }
-            if (auto seventv = tc->seventvEmotes())
+            if (getSettings()->enable7TVCompletion)
             {
-                addEmotes(emotes, *seventv, "Channel 7TV");
+                if (auto seventv = tc->seventvEmotes())
+                {
+                    addEmotes(emotes, *seventv, "Channel 7TV");
+                }
             }
         }
     }
@@ -154,17 +165,27 @@ void EmoteSource::initializeFromChannel(const Channel *channel)
 
     if (channel->isTwitchOrKickChannel())
     {
-        if (auto bttvG = app->getBttvEmotes()->emotes())
+        // H2: per-provider completion toggles (global emotes)
+        if (getSettings()->enableBTTVCompletion)
         {
-            addEmotes(emotes, *bttvG, "Global BetterTTV");
+            if (auto bttvG = app->getBttvEmotes()->emotes())
+            {
+                addEmotes(emotes, *bttvG, "Global BetterTTV");
+            }
         }
-        if (auto ffzG = app->getFfzEmotes()->emotes())
+        if (getSettings()->enableFFZCompletion)
         {
-            addEmotes(emotes, *ffzG, "Global FrankerFaceZ");
+            if (auto ffzG = app->getFfzEmotes()->emotes())
+            {
+                addEmotes(emotes, *ffzG, "Global FrankerFaceZ");
+            }
         }
-        if (auto seventvG = app->getSeventvEmotes()->globalEmotes())
+        if (getSettings()->enable7TVCompletion)
         {
-            addEmotes(emotes, *seventvG, "Global 7TV");
+            if (auto seventvG = app->getSeventvEmotes()->globalEmotes())
+            {
+                addEmotes(emotes, *seventvG, "Global 7TV");
+            }
         }
     }
 

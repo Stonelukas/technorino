@@ -213,13 +213,19 @@ QColor getRandomColor(const QString &userId)
 }
 
 QString formatUserMention(const QString &userName, bool isFirstWord,
-                          bool mentionUsersWithComma)
+                          bool mentionUsersWithComma, bool lowercaseUsernames)
 {
     QString result = userName;
 
     if (isFirstWord && mentionUsersWithComma)
     {
         result += ",";
+    }
+
+    // D1: lowercase tab-completed usernames when setting enabled
+    if (lowercaseUsernames)
+    {
+        result = result.toLower();
     }
 
     return result;

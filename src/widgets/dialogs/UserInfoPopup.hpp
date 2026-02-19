@@ -119,6 +119,17 @@ private:
         Label *followageLabel = nullptr;
         Label *subageLabel = nullptr;
         Label *rolesLabel = nullptr;
+        // F4: ban reason
+        Label *bannedReasonLabel = nullptr;
+        // F6: user bio
+        Label *userBioLabel = nullptr;
+        // F7: user color (top row, copyable)
+        Label *userColorLabel = nullptr;
+        PixmapButton *userColorCopyButton = nullptr;
+        // F8: extended sub info (days remaining + end/gifter on one line)
+        Label *endsAtLabel = nullptr;
+        // L3+L4: chatter count · last live (combined)
+        Label *chattersLabel = nullptr;
 
         LiveIndicator *liveIndicator = nullptr;
 

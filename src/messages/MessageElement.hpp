@@ -160,6 +160,9 @@ enum class MessageElementFlag : int64_t {
     // `Username` but the username comes from Kick
     KickUsername = (1LL << 37),
 
+    // H4: enables mod action buttons in usercard message list
+    ModeratorUsercard = (1LL << 38),
+
     Default = Timestamp | Badges | Username | BitsStatic | EmoteImage |
               BitsAmount | Text | AlwaysShow,
 };

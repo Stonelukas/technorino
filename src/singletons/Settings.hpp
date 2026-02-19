@@ -366,6 +366,16 @@ public:
         "/experiments/useSmartEmoteCompletion",
         false,
     };
+    // Dankerino: D1 — lowercase tab-completed usernames
+    BoolSetting lowercaseUsernames = {
+        "/behaviour/autocompletion/lowercaseUsernames", false};
+    // Homies: H2 — per-provider emote completion toggles
+    BoolSetting enable7TVCompletion = {
+        "/behaviour/autocompletion/enable7TVCompletion", true};
+    BoolSetting enableBTTVCompletion = {
+        "/behaviour/autocompletion/enableBTTVCompletion", true};
+    BoolSetting enableFFZCompletion = {
+        "/behaviour/autocompletion/enableFFZCompletion", true};
 
     BoolSetting enableSpellChecking = {
         "/behaviour/spellChecking/enabled",
@@ -707,6 +717,10 @@ public:
     QStringSetting androidColor = {"/misc/androidColor", "#3F25D300"};
     QStringSetting iosColor = {"/misc/iosColor", "#3FFF69B4"};
     BoolSetting fakeWebChat = {"/misc/fakeWebChat", false};
+    // Forserino: F4 — show ban reason in usercard
+    BoolSetting showBannedReason = {"/misc/showBannedReason", false};
+    // Forserino: F6 — show user bio in usercard
+    BoolSetting showUserBio = {"/misc/showUserBio", false};
 #ifdef Q_OS_LINUX
     BoolSetting useKeyring = {"/misc/useKeyring", true};
 #endif

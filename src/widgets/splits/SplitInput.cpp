@@ -958,7 +958,8 @@ void SplitInput::insertCompletionText(const QString &input_) const
         {
             const auto userMention =
                 formatUserMention(input_, edit.isFirstWord(),
-                                  getSettings()->mentionUsersWithComma);
+                                  getSettings()->mentionUsersWithComma,
+                                  getSettings()->lowercaseUsernames);
             input = "@" + userMention + " ";
             done = true;
         }

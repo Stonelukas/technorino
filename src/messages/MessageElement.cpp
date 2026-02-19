@@ -1363,7 +1363,8 @@ TwitchModerationElement::TwitchModerationElement()
 void TwitchModerationElement::addToContainer(MessageLayoutContainer &container,
                                              const MessageLayoutContext &ctx)
 {
-    if (ctx.flags.has(MessageElementFlag::ModeratorTools))
+    if (ctx.flags.has(MessageElementFlag::ModeratorTools) ||
+        ctx.flags.has(MessageElementFlag::ModeratorUsercard))
     {
         QSizeF size{
             container.getScale() * 16,

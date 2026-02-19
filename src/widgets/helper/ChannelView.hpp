@@ -214,6 +214,9 @@ public:
     /// will be used. Otherwise, regular message-colors will be used.
     void setIsOverlay(bool isOverlay);
 
+    // H4: enable mod action buttons in this view (for usercard message list)
+    void setModerationModeUsercard();
+
     Scrollbar *scrollbar();
 
     using ChannelViewID = std::size_t;
@@ -406,6 +409,8 @@ private:
     bool onlyUpdateEmotes_ = false;
 
     bool isOverlay_ = false;
+    // H4: show mod action buttons in usercard message list
+    bool moderationModeUsercard_ = false;
 
     // Mouse event variables
     bool isLeftMouseDown_ = false;

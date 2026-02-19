@@ -915,6 +915,27 @@ void Helix::getChannelEmotes(
         .execute();
 }
 
+void Helix::getUserColor(QString userId,
+                         ResultCallback<HelixColor> successCallback,
+                         HelixFailureCallback failureCallback)
+{
+    QUrlQuery urlQuery;
+    urlQuery.addQueryItem("user_id", userId);
+    this->makeGet("chat/color", urlQuery)
+        .onSuccess([successCallback](auto result) {
+            auto data = result.parseJson().value("data").toArray();
+            if (data.isEmpty())
+            {
+                return;
+            }
+            successCallback(HelixColor(data.at(0).toObject()));
+        })
+        .onError([failureCallback](const auto & /*result*/) {
+            failureCallback();
+        })
+        .execute();
+}
+
 void Helix::updateUserChatColor(
     QString userID, QString color, ResultCallback<> successCallback,
     FailureCallback<HelixUpdateUserChatColorError, QString> failureCallback)

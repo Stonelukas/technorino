@@ -116,6 +116,32 @@ void TechnorinoPage::initLayout(GeneralPageView &layout)
         ->setTooltip("Convert #text to channel links")
         ->addTo(layout);
 
+    layout.addTitle("Usercard");
+    SettingWidget::checkbox(
+        "Show ban reason in usercard (requires restart)", s.showBannedReason)
+        ->setTooltip("Requires restart to show ban reason label")
+        ->addTo(layout);
+    SettingWidget::checkbox(
+        "Show user bio in usercard (requires restart)", s.showUserBio)
+        ->setTooltip("Requires restart to show bio label")
+        ->addTo(layout);
+
+    layout.addTitle("Tab Completion");
+    SettingWidget::checkbox("Lowercase tab-completed usernames",
+                            s.lowercaseUsernames)
+        ->setTooltip("Insert @username in lowercase when tab-completing")
+        ->addTo(layout);
+    SettingWidget::checkbox("7TV emotes in completion", s.enable7TVCompletion)
+        ->setTooltip("Include 7TV emotes in tab completion")
+        ->addTo(layout);
+    SettingWidget::checkbox("BTTV emotes in completion",
+                            s.enableBTTVCompletion)
+        ->setTooltip("Include BetterTTV emotes in tab completion")
+        ->addTo(layout);
+    SettingWidget::checkbox("FFZ emotes in completion", s.enableFFZCompletion)
+        ->setTooltip("Include FrankerFaceZ emotes in tab completion")
+        ->addTo(layout);
+
     layout.addTitle("Miscellaneous");
     SettingWidget::checkbox("Fake messages as webchat", s.fakeWebChat)
         ->setTooltip("Fake messages as webchat")

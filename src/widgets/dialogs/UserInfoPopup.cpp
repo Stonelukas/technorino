@@ -279,6 +279,12 @@ UserInfoPopup::UserInfoPopup(bool closeAutomatically, Split *split)
              this->togglePinned();
              return "";
          }},
+        // L8: open profile picture context menu via hotkey
+        {"openProfilePictureMenu",
+         [this](std::vector<QString> /*arguments*/) -> QString {
+             this->onKickProfilePictureClick(Qt::RightButton);
+             return "";
+         }},
 
         // these actions make no sense in the context of a usercard, so they aren't implemented
         {"reject", nullptr},
@@ -452,6 +458,14 @@ UserInfoPopup::UserInfoPopup(bool closeAutomatically, Split *split)
                 this->ui_.userIDLabel = addCopyableLabel(box, "Copy ID");
                 this->ui_.userIDLabel->setPalette(palette);
 
+                // F7: user color — copyable label next to ID (hidden until populated)
+                box->addSpacing(5);
+                this->ui_.userColorLabel = addCopyableLabel(
+                    box, "Copy color", &this->ui_.userColorCopyButton);
+                this->ui_.userColorLabel->setPalette(palette);
+                this->ui_.userColorLabel->setVisible(false);
+                this->ui_.userColorCopyButton->setVisible(false);
+
                 this->ui_.localizedNameLabel->setVisible(false);
                 this->ui_.localizedNameCopyButton->setVisible(false);
 
@@ -475,6 +489,25 @@ UserInfoPopup::UserInfoPopup(bool closeAutomatically, Split *split)
             vbox.emplace<Label>("").assign(&this->ui_.followageLabel);
             vbox.emplace<Label>("").assign(&this->ui_.subageLabel);
             vbox.emplace<Label>("").assign(&this->ui_.rolesLabel);
+            this->ui_.rolesLabel->setVisible(false);
+            // F8: hidden until sub info populated
+            vbox.emplace<Label>("").assign(&this->ui_.endsAtLabel);
+            this->ui_.endsAtLabel->setVisible(false);
+            // F4: ban reason (guarded — requires restart if setting changes)
+            if (getSettings()->showBannedReason)
+            {
+                vbox.emplace<Label>("").assign(&this->ui_.bannedReasonLabel);
+                this->ui_.bannedReasonLabel->setVisible(false);
+            }
+            // F6: user bio (guarded — requires restart if setting changes)
+            if (getSettings()->showUserBio)
+            {
+                vbox.emplace<Label>("").assign(&this->ui_.userBioLabel);
+                this->ui_.userBioLabel->setVisible(false);
+            }
+            // L3+L4: hidden until chatter/last live data arrives
+            vbox.emplace<Label>("").assign(&this->ui_.chattersLabel);
+            this->ui_.chattersLabel->setVisible(false);
         }
     }
 
@@ -982,6 +1015,14 @@ void UserInfoPopup::updateLatestMessages()
     this->ui_.latestMessages->setChannel(filteredChannel);
     this->ui_.latestMessages->setSourceChannel(this->underlyingChannel_);
 
+    // H4: auto-activate mod mode in usercard message list when user has mod rights
+    auto *twitchChannel =
+        dynamic_cast<TwitchChannel *>(this->underlyingChannel_.get());
+    if (twitchChannel && twitchChannel->hasModRights())
+    {
+        this->ui_.latestMessages->setModerationModeUsercard();
+    }
+
     const bool hasMessages = filteredChannel->hasMessages();
     this->ui_.latestMessages->setVisible(hasMessages);
     this->ui_.noMessagesLabel->setVisible(!hasMessages);
@@ -1097,6 +1138,36 @@ void UserInfoPopup::updateUserData()
             this->loadAvatar(user.id, user.profileImageUrl, false);
         }
 
+        // F7: user chat color
+        if (this->ui_.userColorLabel != nullptr)
+        {
+            getHelix()->getUserColor(
+                user.id,
+                [this, hack](const HelixColor &color) {
+                    runInGuiThread([this, hack, color]() {
+                        if (!hack.lock() ||
+                            this->ui_.userColorLabel == nullptr)
+                        {
+                            return;
+                        }
+                        // only show if there's an actual color value
+                        if (!color.userColor.isEmpty())
+                        {
+                            this->ui_.userColorLabel->setText(color.userColor);
+                            this->ui_.userColorLabel->setProperty(
+                                "copy-text", color.userColor);
+                            this->ui_.userColorLabel->setVisible(true);
+                            if (this->ui_.userColorCopyButton != nullptr)
+                            {
+                                this->ui_.userColorCopyButton->setVisible(true);
+                            }
+                        }
+                    });
+                },
+                [](/* failure — keep color row hidden */) {
+                });
+        }
+
         getHelix()->getChannelFollowers(
             user.id,
             [this, hack](const auto &followers) {
@@ -1209,6 +1280,36 @@ void UserInfoPopup::updateUserData()
                             QString("★ Previously subscribed for %1 months")
                                 .arg(subageInfo.totalSubMonths));
                     }
+
+                    // F8: extended sub info (combined on one line)
+                    if (this->ui_.endsAtLabel != nullptr)
+                    {
+                        if (subageInfo.isSubbed && !subageInfo.isGifted)
+                        {
+                            QString endPart =
+                                subageInfo.endsAt.isEmpty()
+                                    ? "Permanent"
+                                    : "Ends: " +
+                                          subageInfo.endsAt.left(10) + " " +
+                                          subageInfo.endsAt.mid(11, 5) +
+                                          " UTC";
+                            this->ui_.endsAtLabel->setText(
+                                QString("★ %1 days to anniv. · %2")
+                                    .arg(subageInfo.daysRemaining)
+                                    .arg(endPart));
+                            this->ui_.endsAtLabel->setVisible(true);
+                        }
+                        else if (subageInfo.isSubbed && subageInfo.isGifted)
+                        {
+                            this->ui_.endsAtLabel->setText(
+                                "★ Gifted by: " + subageInfo.giftedBy);
+                            this->ui_.endsAtLabel->setVisible(true);
+                        }
+                        else
+                        {
+                            this->ui_.endsAtLabel->setVisible(false);
+                        }
+                    }
                 },
                 [] {});
         }
@@ -1245,7 +1346,63 @@ void UserInfoPopup::updateUserData()
                     rolesString += "Ex-Staff ";
                 }
 
-                this->ui_.rolesLabel->setText((rolesString));
+                this->ui_.rolesLabel->setText(rolesString);
+                this->ui_.rolesLabel->setVisible(!rolesString.trimmed().isEmpty());
+
+                // F4: ban reason
+                if (getSettings()->showBannedReason &&
+                    this->ui_.bannedReasonLabel != nullptr &&
+                    !userInfo.banReason.isEmpty())
+                {
+                    this->ui_.bannedReasonLabel->setText("Ban reason: " +
+                                                         userInfo.banReason);
+                    this->ui_.bannedReasonLabel->setVisible(true);
+                }
+
+                // F6: user bio
+                if (getSettings()->showUserBio &&
+                    this->ui_.userBioLabel != nullptr &&
+                    !userInfo.userBio.isEmpty())
+                {
+                    QString truncated = userInfo.userBio.left(50);
+                    if (userInfo.userBio.size() > 50)
+                    {
+                        truncated += u"\u2026"_s;
+                    }
+                    this->ui_.userBioLabel->setText("Bio: " + truncated);
+                    this->ui_.userBioLabel->setToolTip(userInfo.userBio);
+                    this->ui_.userBioLabel->setVisible(true);
+                }
+
+                // L3+L4: chatter count · last live (combined line)
+                if (this->ui_.chattersLabel != nullptr)
+                {
+                    QString chattersStr =
+                        userInfo.chatterCount >= 0
+                            ? "Chatters: " +
+                                  localizeNumbers(userInfo.chatterCount)
+                            : "Chatters: N/A";
+
+                    QString lastLiveStr;
+                    if (!userInfo.lastBroadcastStartedAt.isEmpty())
+                    {
+                        lastLiveStr =
+                            " · Last live: " +
+                            userInfo.lastBroadcastStartedAt.section('T', 0, 0);
+                        QDateTime dt = QDateTime::fromString(
+                            userInfo.lastBroadcastStartedAt, Qt::ISODate);
+                        int days = dt.daysTo(QDateTime::currentDateTimeUtc());
+                        this->ui_.chattersLabel->setToolTip(
+                            QString("Last live %1 days ago").arg(days));
+                    }
+                    else
+                    {
+                        lastLiveStr = " · Last live: N/A";
+                    }
+
+                    this->ui_.chattersLabel->setText(chattersStr + lastLiveStr);
+                    this->ui_.chattersLabel->setVisible(true);
+                }
             },
             [] {});
 
