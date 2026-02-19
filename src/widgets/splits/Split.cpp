@@ -215,6 +215,17 @@ Split::Split(QWidget *parent)
     this->overlay_->hide();
     this->toast_->hide();
 
+    QObject::connect(this->toast_, &SplitToast::heightChanged, this,
+                     [this] {
+                         if (this->toast_->isVisible())
+                         {
+                             this->toast_->setGeometry(
+                                 0, this->header_->height(), this->width(),
+                                 this->toast_->preferredHeight());
+                             this->toast_->raise();
+                         }
+                     });
+
     this->setSizePolicy(QSizePolicy::MinimumExpanding,
                         QSizePolicy::MinimumExpanding);
 
@@ -917,7 +928,8 @@ void Split::setChannel(IndirectChannel newChannel)
                 if (pin.has_value())
                 {
                     this->toast_->showPinnedChat(
-                        pin->pinnedBy.displayName, pin->message,
+                        pin->pinnedBy.displayName,
+                        pin->sentBy.displayName, pin->message,
                         pin->endsAt);
                     positionToast();
                 }
@@ -931,6 +943,7 @@ void Split::setChannel(IndirectChannel newChannel)
         if (pin.has_value())
         {
             this->toast_->showPinnedChat(pin->pinnedBy.displayName,
+                                         pin->sentBy.displayName,
                                          pin->message, pin->endsAt);
             positionToast();
         }

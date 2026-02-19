@@ -277,6 +277,10 @@ void TwitchIrcServer::initialize()
             pin.pinnedBy.id = pinnedBy.value("id").toString();
             pin.pinnedBy.displayName =
                 pinnedBy.value("display_name").toString();
+            auto sender = msg.value("sender").toObject();
+            pin.sentBy.id = sender.value("id").toString();
+            pin.sentBy.displayName =
+                sender.value("display_name").toString();
             pin.message = messageText;
             pin.startsAt = msg.value("starts_at").toInt();
             pin.updatedAt = msg.value("updated_at").toInt();

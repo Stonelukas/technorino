@@ -169,7 +169,13 @@ public:
             QString displayName;
         };
 
+        struct SentBy {
+            QString id;
+            QString displayName;
+        };
+
         PinnedBy pinnedBy;
+        SentBy sentBy;
         QString message;
 
         int startsAt = 0;
