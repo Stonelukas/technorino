@@ -146,6 +146,60 @@ void EditableModelView::addCustomButton(QWidget *widget)
     this->buttons_->addWidget(widget);
 }
 
+void EditableModelView::addSelectChannelHighlight()
+{
+    this->selectChannelButton_ = new QPushButton("Select channels", this);
+    this->selectChannelButton_->setEnabled(false);
+    this->buttons_->addWidget(this->selectChannelButton_);
+    QObject::connect(this->selectChannelButton_, &QPushButton::clicked,
+                     [this] {
+                         this->selectChannelPressed.invoke();
+                     });
+}
+
+void EditableModelView::disableSelectChannelButton()
+{
+    if (this->selectChannelButton_)
+    {
+        this->selectChannelButton_->setEnabled(false);
+    }
+}
+
+void EditableModelView::enableSelectChannelButton()
+{
+    if (this->selectChannelButton_)
+    {
+        this->selectChannelButton_->setEnabled(true);
+    }
+}
+
+void EditableModelView::addExcludeChannelHighlight()
+{
+    this->excludeChannelButton_ = new QPushButton("Exclude channels", this);
+    this->excludeChannelButton_->setEnabled(false);
+    this->buttons_->addWidget(this->excludeChannelButton_);
+    QObject::connect(this->excludeChannelButton_, &QPushButton::clicked,
+                     [this] {
+                         this->excludeChannelPressed.invoke();
+                     });
+}
+
+void EditableModelView::disableExcludeChannelButton()
+{
+    if (this->excludeChannelButton_)
+    {
+        this->excludeChannelButton_->setEnabled(false);
+    }
+}
+
+void EditableModelView::enableExcludeChannelButton()
+{
+    if (this->excludeChannelButton_)
+    {
+        this->excludeChannelButton_->setEnabled(true);
+    }
+}
+
 void EditableModelView::addRegexHelpLink()
 {
     auto *regexHelpLabel =

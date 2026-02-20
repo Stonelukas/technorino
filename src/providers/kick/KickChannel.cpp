@@ -23,6 +23,7 @@
 #include "providers/seventv/SeventvEventAPI.hpp"
 #include "providers/twitch/TwitchIrcServer.hpp"
 #include "singletons/Settings.hpp"
+#include "util/FormatTime.hpp"
 #include "util/Helpers.hpp"
 #include "util/PostToThread.hpp"
 
@@ -39,6 +40,12 @@ KickChannel::KickChannel(const QString &name)
     , seventvEmotes_(std::make_shared<const EmoteMap>())
 {
     this->setMentionFlag(MessageElementFlag::KickUsername);
+
+    this->sendWaitTimer_.setInterval(1000);
+    this->sendWaitTimer_.setSingleShot(false);
+    QObject::connect(&this->sendWaitTimer_, &QTimer::timeout, [this] {
+        this->emitSendWait();
+    });
 }
 
 KickChannel::~KickChannel()
@@ -750,6 +757,50 @@ bool KickChannel::tryReplaceLastSeventvAddOrRemove(MessageFlag op,
     this->replaceMessage(last, msg);
 
     return true;
+}
+
+void KickChannel::setSendWait(std::chrono::seconds waitTime)
+{
+    if (waitTime <= 0s)
+    {
+        if (this->sendWaitEnd_)
+        {
+            this->sendWaitEnd_ = std::nullopt;
+            this->emitSendWait();
+        }
+        return;
+    }
+    this->sendWaitEnd_ = std::chrono::steady_clock::now() + waitTime;
+    if (!this->sendWaitTimer_.isActive())
+    {
+        this->sendWaitTimer_.start();
+        this->emitSendWait();
+    }
+}
+
+void KickChannel::emitSendWait()
+{
+    auto now = std::chrono::steady_clock::now();
+    if (this->sendWaitEnd_)
+    {
+        auto remaining = std::chrono::duration_cast<std::chrono::seconds>(
+            *this->sendWaitEnd_ - now);
+        if (remaining <= 0s)
+        {
+            this->sendWaitEnd_ = std::nullopt;
+            this->sendWaitTimer_.stop();
+            this->sendWaitUpdate.invoke({});
+        }
+        else
+        {
+            this->sendWaitUpdate.invoke(formatTime(remaining));
+        }
+    }
+    else
+    {
+        this->sendWaitTimer_.stop();
+        this->sendWaitUpdate.invoke({});
+    }
 }
 
 QDebug operator<<(QDebug dbg, const KickChannel &chan)

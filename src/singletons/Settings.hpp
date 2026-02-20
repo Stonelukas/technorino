@@ -721,6 +721,10 @@ public:
     BoolSetting showBannedReason = {"/misc/showBannedReason", false};
     // Forserino: F6 — show user bio in usercard
     BoolSetting showUserBio = {"/misc/showUserBio", false};
+    // D2 — bridge user impersonation
+    BoolSetting allowBridgeImpersonation = {"/misc/allowBridgeImpersonation",
+                                            false};
+    QStringSetting bridgeUser = {"/misc/bridgeUser", "supabridge"};
 #ifdef Q_OS_LINUX
     BoolSetting useKeyring = {"/misc/useKeyring", true};
 #endif
@@ -771,6 +775,8 @@ public:
     /// UI
 
     BoolSetting showSendButton = {"/ui/showSendButton", false};
+    BoolSetting showSendWaitTimer = {"/appearance/messages/showSendWaitTimer",
+                                     false};
 
     struct {
         // this isn't shown in the UI
@@ -825,6 +831,11 @@ public:
     };
 
     QStringSetting additionalExtensionIDs{"/misc/additionalExtensionIDs", ""};
+
+    BoolSetting searchEnabled = {"/misc/searchEnabled", false};
+    QStringSetting searchEngineUrl = {"/misc/searchEngineUrl", ""};
+    QStringSetting searchEngineName = {"/misc/searchEngineName", ""};
+    BoolSetting searchIncognito = {"/misc/searchIncognito", false};
 
     BoolSetting xChatterino7NoHttp2{"/x-chatterino7/no-http2", false};
 

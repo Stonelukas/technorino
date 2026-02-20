@@ -25,7 +25,10 @@
 #include <QElapsedTimer>
 #include <QRegularExpression>
 
+#include <QTimer>
+
 #include <atomic>
+#include <chrono>
 #include <mutex>
 #include <optional>
 #include <unordered_map>
@@ -338,6 +341,8 @@ public:
 
     pajlada::Signals::NoArgSignal pinnedChatChanged;
 
+    pajlada::Signals::Signal<const QString &> sendWaitUpdate;
+
     std::optional<PinnedChat> getPinnedChat() const;
     void setPinnedChat(const PinnedChat &pin);
     void updatePinnedChat(std::optional<int> endsAt, int updatedAt);
@@ -372,6 +377,18 @@ public:
      **/
     const QString &getDisplayName() const override;
     void updateDisplayName(const QString &displayName);
+
+    /**
+     * Sync the text of the send wait timer to the actual time remaining.
+     */
+    void syncSendWaitTimer();
+    /**
+     * Set the send wait timer to the given number of seconds.
+     *
+     * When a channel is in slow mode or the user is timed out, calling
+     * this function sets the timer to show how long the user needs to wait.
+     */
+    void setSendWait(int seconds);
 
 private:
     struct NameOptions {
@@ -524,6 +541,8 @@ private:
     QObject lifetimeGuard_;
     QTimer chattersListTimer_;
     QTimer threadClearTimer_;
+    QTimer sendWaitTimer_;
+    std::optional<std::chrono::steady_clock::time_point> sendWaitEnd_;
     QElapsedTimer titleRefreshedTimer_;
     QElapsedTimer clipCreationTimer_;
     bool isClipCreationInProgress{false};

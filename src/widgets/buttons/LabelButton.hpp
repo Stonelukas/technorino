@@ -20,7 +20,7 @@ public:
     LabelButton(const QString &text = {}, BaseWidget *parent = nullptr,
                 QSize padding = {6, 0});
 
-    /// @brief Returns the current text
+    /// @brief Returns the current text (with raw "&" mnemonic marker preserved).
     ///
     /// If no text has been set this will return an empty string.
     [[nodiscard]] QString text() const;
@@ -29,6 +29,7 @@ public:
     ///
     /// Any previous content is cleared.
     /// Supports Qt's HTML subset.
+    /// A leading "&X" pattern underlines the mnemonic character.
     void setText(const QString &text);
 
     /// @brief Returns the padding inside the button.
@@ -50,10 +51,15 @@ protected:
 
 private:
     void updatePadding();
+    /// Converts mnemonic text ("&X") to rich text with underlined letter.
+    /// "&&" is rendered as literal "&". Returns plain text if no "&" found.
+    static QString mnemonicToDisplayText(const QString &text);
 
     QHBoxLayout layout_;
     QLabel label_;
     QSize padding_;
+    /// Original text (with "&") so text() returns the raw string for mnemonic parsing.
+    QString text_;
 };
 
 }  // namespace chatterino

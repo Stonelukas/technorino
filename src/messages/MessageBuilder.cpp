@@ -1669,6 +1669,22 @@ std::pair<MessagePtrMut, HighlightAlert> MessageBuilder::makeIrcMessage(
     builder.parseUsername(ircMessage, twitchChannel,
                           args.trimSubscriberUsername);
 
+    bool isBridged = false;
+    if (getSettings()->allowBridgeImpersonation &&
+        builder->loginName == getSettings()->bridgeUser)
+    {
+        QRegularExpression bridgeMeta(R"(^(\[.\]) <(.+?)> (.*)$)");
+        auto m = bridgeMeta.match(content);
+        if (m.hasMatch())
+        {
+            auto platform = m.captured(1);
+            auto user = m.captured(2);
+            content = m.captured(3);
+            builder->loginName = user + platform;
+            isBridged = true;
+        }
+    }
+
     builder->flags.set(MessageFlag::Collapsed);
 
     bool senderIsBroadcaster = builder->loginName == channel->getName();
@@ -1697,7 +1713,8 @@ std::pair<MessagePtrMut, HighlightAlert> MessageBuilder::makeIrcMessage(
     builder.appendChannelName(channel);
     builder->serverReceivedTime = calculateMessageTime(ircMessage);
 
-    if (tags.contains("client-nonce") && getSettings()->nonceFuckeryEnabled)
+    if (!isBridged && tags.contains("client-nonce") &&
+        getSettings()->nonceFuckeryEnabled)
     {
         QString nonceString = tags["client-nonce"].toString();
         auto status = performClientDetection(tags["client-nonce"].toString());
@@ -1883,7 +1900,8 @@ std::pair<MessagePtrMut, HighlightAlert> MessageBuilder::makeIrcMessage(
                           builder->searchText;
 
     // highlights
-    HighlightAlert highlight = builder.parseHighlights(tags, content, args);
+    HighlightAlert highlight =
+        builder.parseHighlights(tags, content, args, channel->getName());
     if (tags.contains("historical"))
     {
         highlight.playSound = false;
@@ -2322,7 +2340,8 @@ void MessageBuilder::parseThread(const QString &messageContent,
 
 HighlightAlert MessageBuilder::parseHighlights(const QVariantMap &tags,
                                                const QString &originalMessage,
-                                               const MessageParseArgs &args)
+                                               const MessageParseArgs &args,
+                                               const QString &channelName)
 {
     if (getSettings()->isBlacklistedUser(this->message().loginName))
     {
@@ -2333,7 +2352,7 @@ HighlightAlert MessageBuilder::parseHighlights(const QVariantMap &tags,
     auto badges = parseBadgeTag(tags);
     auto [highlighted, highlightResult] = getApp()->getHighlights()->check(
         args, badges, this->message().loginName, originalMessage,
-        this->message().flags);
+        this->message().flags, channelName);
 
     if (!highlighted)
     {

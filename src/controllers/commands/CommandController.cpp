@@ -14,6 +14,7 @@
 #include "controllers/commands/builtin/twitch/AddVIP.hpp"
 #include "controllers/commands/builtin/twitch/Announce.hpp"
 #include "controllers/commands/builtin/twitch/Ban.hpp"
+#include "controllers/commands/builtin/twitch/LowTrust.hpp"
 #include "controllers/commands/builtin/twitch/Block.hpp"
 #include "controllers/commands/builtin/twitch/ChatSettings.hpp"
 #include "controllers/commands/builtin/twitch/Chatters.hpp"
@@ -508,6 +509,11 @@ CommandController::CommandController(const Paths &paths)
 
     this->registerCommand("/ban", &commands::sendBan);
     this->registerCommand("/banid", &commands::sendBanById);
+
+    this->registerCommand("/monitor", &commands::monitorUser);
+    this->registerCommand("/unmonitor", &commands::unmonitorUser);
+    this->registerCommand("/restrict", &commands::restrictUser);
+    this->registerCommand("/unrestrict", &commands::unrestrictUser);
 
     this->registerCommand("/warn", &commands::sendWarn);
 

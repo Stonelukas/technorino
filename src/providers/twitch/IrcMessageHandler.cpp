@@ -975,6 +975,41 @@ void IrcMessageHandler::handleNoticeMessage(Communi::IrcNoticeMessage *message)
             MessageBuilder::makeListOfUsersMessage(msgParts.at(0), users, tc),
             MessageContext::Original);
     }
+    else if (tags == "msg_slowmode")
+    {
+        // @msg-id=msg_slowmode :tmi.twitch.tv NOTICE #channel :This room is in
+        // slow mode and you are sending messages too quickly. You will be able
+        // to talk again in 10 seconds.
+        bool ok = false;
+        int seconds =
+            message->content().split(u' ').value(21).toInt(&ok);
+        if (ok)
+        {
+            auto *tc = dynamic_cast<TwitchChannel *>(channel.get());
+            if (tc != nullptr)
+            {
+                tc->setSendWait(seconds);
+            }
+        }
+        channel->addMessage(msg, MessageContext::Original);
+    }
+    else if (tags == "msg_timedout")
+    {
+        // @msg-id=msg_timedout :tmi.twitch.tv NOTICE #twitch :You are timed
+        // out for 3600 more seconds.
+        bool ok = false;
+        int seconds =
+            message->content().split(u' ').value(5).toInt(&ok);
+        if (ok)
+        {
+            auto *tc = dynamic_cast<TwitchChannel *>(channel.get());
+            if (tc != nullptr)
+            {
+                tc->setSendWait(seconds);
+            }
+        }
+        channel->addMessage(msg, MessageContext::Original);
+    }
     else
     {
         channel->addMessage(msg, MessageContext::Original);

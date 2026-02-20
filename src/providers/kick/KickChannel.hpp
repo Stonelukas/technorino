@@ -5,8 +5,10 @@
 #include "common/ChannelChatters.hpp"
 
 #include <pajlada/signals/signal.hpp>
+#include <QTimer>
 
 #include <chrono>
+#include <optional>
 #include <queue>
 #include <unordered_map>
 
@@ -125,6 +127,9 @@ public:
     pajlada::Signals::NoArgSignal userStateChanged;
     pajlada::Signals::NoArgSignal roomModesChanged;
 
+    pajlada::Signals::Signal<const QString &> sendWaitUpdate;
+    void setSendWait(std::chrono::seconds waitTime);
+
     friend QDebug operator<<(QDebug dbg, const KickChannel &chan);
 
 private:
@@ -154,6 +159,8 @@ private:
     bool tryReplaceLastSeventvAddOrRemove(MessageFlag op, const QString &actor,
                                           const QString &emoteName);
 
+    void emitSendWait();
+
     // Kick usually calls this username
     QString displayName_;
     // The name in the URL (replaces non-alphanumeric characters with dashes)
@@ -171,6 +178,9 @@ private:
     /// A list of the emotes listed in the lat 7TV emote update message.
     std::vector<QString> lastSeventvEmoteNames_;
     QDateTime nextSeventvActivity_;
+
+    QTimer sendWaitTimer_;
+    std::optional<std::chrono::steady_clock::time_point> sendWaitEnd_;
 
     std::queue<std::chrono::steady_clock::time_point> lastMessageTimestamps_;
     std::chrono::steady_clock::time_point lastMessageSpeedErrorTs_;

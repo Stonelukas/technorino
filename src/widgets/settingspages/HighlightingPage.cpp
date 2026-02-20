@@ -18,6 +18,7 @@
 #include "util/LayoutCreator.hpp"
 #include "widgets/dialogs/BadgePickerDialog.hpp"
 #include "widgets/dialogs/ColorPickerDialog.hpp"
+#include "widgets/dialogs/SelectChannelHighlightPopup.hpp"
 #include "widgets/helper/color/ColorItemDelegate.hpp"
 #include "widgets/helper/EditableModelView.hpp"
 
@@ -76,6 +77,8 @@ HighlightingPage::HighlightingPage()
                                 ->initialized(
                                     &getSettings()->highlightedMessages))
                         .getElement();
+                view->addSelectChannelHighlight();
+                view->addExcludeChannelHighlight();
                 view->addRegexHelpLink();
                 view->setTitles({"Pattern", "Show in\nMentions",
                                  "Flash\ntaskbar", "Enable\nregex",
@@ -103,11 +106,63 @@ HighlightingPage::HighlightingPage()
                             ColorType::SelfHighlight)});
                 });
 
-                QObject::connect(view->getTableView(), &QTableView::clicked,
-                                 [this, view](const QModelIndex &clicked) {
-                                     this->tableCellClicked(
-                                         clicked, view, HighlightTab::Messages);
-                                 });
+                // Number of fixed custom rows at top (SelfHighlight..WatchStreak)
+                constexpr int messagesCustomRowCount = 9;
+
+                QObject::connect(
+                    view->getTableView()->selectionModel(),
+                    &QItemSelectionModel::currentChanged,
+                    [this, view](const QModelIndex &current,
+                                 const QModelIndex & /*previous*/) {
+                        // Enable channel buttons only for user-editable rows
+                        int row = current.row();
+                        bool isUserRow = row >= messagesCustomRowCount;
+                        if (isUserRow)
+                        {
+                            view->enableSelectChannelButton();
+                            view->enableExcludeChannelButton();
+                        }
+                        else
+                        {
+                            view->disableSelectChannelButton();
+                            view->disableExcludeChannelButton();
+                        }
+                        this->tableCellClicked(current, view,
+                                               HighlightTab::Messages);
+                    });
+
+                std::ignore = view->selectChannelPressed.connect([view] {
+                    int row = view->getTableView()
+                                  ->selectionModel()
+                                  ->currentIndex()
+                                  .row();
+                    // Adjust for fixed custom rows
+                    int dataRow = row - messagesCustomRowCount;
+                    if (dataRow < 0)
+                    {
+                        return;
+                    }
+                    auto *dialog =
+                        new SelectChannelWidget(dataRow, "messages");
+                    dialog->show();
+                    dialog->raise();
+                });
+
+                std::ignore = view->excludeChannelPressed.connect([view] {
+                    int row = view->getTableView()
+                                  ->selectionModel()
+                                  ->currentIndex()
+                                  .row();
+                    int dataRow = row - messagesCustomRowCount;
+                    if (dataRow < 0)
+                    {
+                        return;
+                    }
+                    auto *dialog =
+                        new ExcludeChannelWidget(dataRow, "messages");
+                    dialog->show();
+                    dialog->raise();
+                });
             }
 
             auto pingUsers = tabs.appendTab(new QVBoxLayout, "Users");
@@ -124,6 +179,8 @@ HighlightingPage::HighlightingPage()
                                 ->initialized(&getSettings()->highlightedUsers))
                         .getElement();
 
+                view->addSelectChannelHighlight();
+                view->addExcludeChannelHighlight();
                 view->addRegexHelpLink();
                 view->getTableView()->horizontalHeader()->hideSection(
                     HighlightModel::Column::UseRegex);
@@ -158,11 +215,61 @@ HighlightingPage::HighlightingPage()
                             ColorType::SelfHighlight)});
                 });
 
-                QObject::connect(view->getTableView(), &QTableView::clicked,
-                                 [this, view](const QModelIndex &clicked) {
-                                     this->tableCellClicked(
-                                         clicked, view, HighlightTab::Users);
-                                 });
+                // Number of fixed custom rows at top (SelfMessageRow)
+                constexpr int usersCustomRowCount = 1;
+
+                QObject::connect(
+                    view->getTableView()->selectionModel(),
+                    &QItemSelectionModel::currentChanged,
+                    [this, view](const QModelIndex &current,
+                                 const QModelIndex & /*previous*/) {
+                        int row = current.row();
+                        bool isUserRow = row >= usersCustomRowCount;
+                        if (isUserRow)
+                        {
+                            view->enableSelectChannelButton();
+                            view->enableExcludeChannelButton();
+                        }
+                        else
+                        {
+                            view->disableSelectChannelButton();
+                            view->disableExcludeChannelButton();
+                        }
+                        this->tableCellClicked(current, view,
+                                               HighlightTab::Users);
+                    });
+
+                std::ignore = view->selectChannelPressed.connect([view] {
+                    int row = view->getTableView()
+                                  ->selectionModel()
+                                  ->currentIndex()
+                                  .row();
+                    int dataRow = row - usersCustomRowCount;
+                    if (dataRow < 0)
+                    {
+                        return;
+                    }
+                    auto *dialog =
+                        new SelectChannelWidget(dataRow, "users");
+                    dialog->show();
+                    dialog->raise();
+                });
+
+                std::ignore = view->excludeChannelPressed.connect([view] {
+                    int row = view->getTableView()
+                                  ->selectionModel()
+                                  ->currentIndex()
+                                  .row();
+                    int dataRow = row - usersCustomRowCount;
+                    if (dataRow < 0)
+                    {
+                        return;
+                    }
+                    auto *dialog =
+                        new ExcludeChannelWidget(dataRow, "users");
+                    dialog->show();
+                    dialog->raise();
+                });
             }
 
             auto badgeHighlights = tabs.appendTab(new QVBoxLayout, "Badges");

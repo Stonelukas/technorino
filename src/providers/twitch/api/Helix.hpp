@@ -1387,6 +1387,19 @@ public:
         const QString &subscriptionID, ResultCallback<> successCallback,
         FailureCallback<QString> failureCallback) = 0;
 
+    // https://dev.twitch.tv/docs/api/reference/#manage-low-trust-users
+    virtual void addSuspiciousUser(
+        const QString &broadcasterID, const QString &moderatorID,
+        const QString &userID, bool restrict,
+        ResultCallback<> successCallback,
+        FailureCallback<QString> failureCallback) = 0;
+
+    virtual void removeSuspiciousUser(
+        const QString &broadcasterID, const QString &moderatorID,
+        const QString &userID,
+        ResultCallback<> successCallback,
+        FailureCallback<QString> failureCallback) = 0;
+
     virtual void update(QString clientId, QString oauthToken) = 0;
 
 protected:
@@ -1781,6 +1794,17 @@ public:
     void deleteEventSubSubscription(
         const QString &subscriptionID, ResultCallback<> successCallback,
         FailureCallback<QString> failureCallback) final;
+
+    void addSuspiciousUser(const QString &broadcasterID,
+                           const QString &moderatorID, const QString &userID,
+                           bool restrict, ResultCallback<> successCallback,
+                           FailureCallback<QString> failureCallback) final;
+
+    void removeSuspiciousUser(const QString &broadcasterID,
+                              const QString &moderatorID,
+                              const QString &userID,
+                              ResultCallback<> successCallback,
+                              FailureCallback<QString> failureCallback) final;
 
     void update(QString clientId, QString oauthToken) final;
 

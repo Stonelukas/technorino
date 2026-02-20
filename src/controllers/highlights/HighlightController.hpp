@@ -35,11 +35,16 @@ public:
 
     /**
      * @brief Checks the given message parameters if it matches our internal checks, and returns a result
+     *
+     * @param channelName The name of the channel the message was sent in. Used
+     *                    for per-rule channel include/exclude filtering.
+     *                    Pass empty string to skip channel filtering (backward compat).
      **/
     [[nodiscard]] std::pair<bool, HighlightResult> check(
         const MessageParseArgs &args,
         const std::vector<TwitchBadge> &twitchBadges, const QString &senderName,
-        const QString &originalMessage, const MessageFlags &messageFlags) const;
+        const QString &originalMessage, const MessageFlags &messageFlags,
+        const QString &channelName = {}) const;
 
 private:
     /**

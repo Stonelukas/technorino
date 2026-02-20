@@ -5,6 +5,7 @@
 #include "controllers/highlights/HighlightController.hpp"
 
 #include "Application.hpp"
+#include <algorithm>
 #include "common/QLogging.hpp"
 #include "controllers/accounts/AccountController.hpp"
 #include "controllers/highlights/HighlightBadge.hpp"
@@ -28,8 +29,8 @@ auto highlightPhraseCheck(const HighlightPhrase &highlight) -> HighlightCheck
     return HighlightCheck{
         [highlight](const auto &args, const auto &twitchBadges,
                     const auto &senderName, const auto &originalMessage,
-                    const auto &flags,
-                    const auto self) -> std::optional<HighlightResult> {
+                    const auto &flags, const auto self,
+                    const auto &channelName) -> std::optional<HighlightResult> {
             (void)args;          // unused
             (void)twitchBadges;  // unused
             (void)senderName;    // unused
@@ -44,6 +45,34 @@ auto highlightPhraseCheck(const HighlightPhrase &highlight) -> HighlightCheck
             if (!highlight.isMatch(originalMessage))
             {
                 return std::nullopt;
+            }
+
+            // Channel include/exclude filter
+            if (!channelName.isEmpty())
+            {
+                const auto &channels = highlight.getChannels();
+                const auto &excluded = highlight.getExcludedChannels();
+
+                bool inChannel =
+                    highlight.isGlobalHighlight() ||
+                    std::any_of(
+                        channels.begin(), channels.end(),
+                        [&channelName](const auto &ch) {
+                            return QString::fromStdString(ch).compare(
+                                       channelName, Qt::CaseInsensitive) == 0;
+                        });
+
+                bool isExcluded = std::any_of(
+                    excluded.begin(), excluded.end(),
+                    [&channelName](const auto &ch) {
+                        return QString::fromStdString(ch).compare(
+                                   channelName, Qt::CaseInsensitive) == 0;
+                    });
+
+                if (!inChannel || isExcluded)
+                {
+                    return std::nullopt;
+                }
             }
 
             std::optional<QUrl> highlightSoundUrl;
@@ -79,8 +108,8 @@ void rebuildSubscriptionHighlights(Settings &settings,
         checks.emplace_back(HighlightCheck{
             [=](const auto &args, const auto &twitchBadges,
                 const auto &senderName, const auto &originalMessage,
-                const auto &flags,
-                const auto self) -> std::optional<HighlightResult> {
+                const auto &flags, const auto self,
+                const auto & /*channelName*/) -> std::optional<HighlightResult> {
                 (void)twitchBadges;     // unused
                 (void)senderName;       // unused
                 (void)originalMessage;  // unused
@@ -126,8 +155,8 @@ void rebuildWhisperHighlights(Settings &settings,
         checks.emplace_back(HighlightCheck{
             [=](const auto &args, const auto &twitchBadges,
                 const auto &senderName, const auto &originalMessage,
-                const auto &flags,
-                const auto self) -> std::optional<HighlightResult> {
+                const auto &flags, const auto self,
+                const auto & /*channelName*/) -> std::optional<HighlightResult> {
                 (void)twitchBadges;     // unused
                 (void)senderName;       // unused
                 (void)originalMessage;  // unused
@@ -169,8 +198,8 @@ void rebuildReplyThreadHighlight(Settings &settings,
         checks.emplace_back(HighlightCheck{
             [=](const auto & /*args*/, const auto & /*twitchBadges*/,
                 const auto & /*senderName*/, const auto & /*originalMessage*/,
-                const auto &flags,
-                const auto self) -> std::optional<HighlightResult> {
+                const auto &flags, const auto self,
+                const auto & /*channelName*/) -> std::optional<HighlightResult> {
                 if (flags.has(MessageFlag::SubscribedThread) && !self)
                 {
                     return HighlightResult{
@@ -242,8 +271,8 @@ void rebuildMessageHighlights(Settings &settings,
         checks.emplace_back(HighlightCheck{
             [=](const auto & /*args*/, const auto & /*twitchBadges*/,
                 const auto & /*senderName*/, const auto & /*originalMessage*/,
-                const auto &flags,
-                const auto /*self*/) -> std::optional<HighlightResult> {
+                const auto &flags, const auto /*self*/,
+                const auto & /*channelName*/) -> std::optional<HighlightResult> {
                 if (!flags.has(MessageFlag::AutoModOffendingMessage))
                 {
                     return std::nullopt;
@@ -279,8 +308,8 @@ void rebuildUserHighlights(Settings &settings,
             [showInMentions](
                 const auto &args, const auto &twitchBadges,
                 const auto &senderName, const auto &originalMessage,
-                const auto &flags,
-                const auto self) -> std::optional<HighlightResult> {
+                const auto &flags, const auto self,
+                const auto & /*channelName*/) -> std::optional<HighlightResult> {
                 (void)args;             //unused
                 (void)twitchBadges;     //unused
                 (void)senderName;       //unused
@@ -306,8 +335,8 @@ void rebuildUserHighlights(Settings &settings,
         checks.emplace_back(HighlightCheck{
             [highlight](const auto &args, const auto &twitchBadges,
                         const auto &senderName, const auto &originalMessage,
-                        const auto &flags,
-                        const auto self) -> std::optional<HighlightResult> {
+                        const auto &flags, const auto self,
+                        const auto & /*channelName*/) -> std::optional<HighlightResult> {
                 (void)args;             // unused
                 (void)twitchBadges;     // unused
                 (void)originalMessage;  // unused
@@ -346,8 +375,8 @@ void rebuildBadgeHighlights(Settings &settings,
         checks.emplace_back(HighlightCheck{
             [highlight](const auto &args, const auto &twitchBadges,
                         const auto &senderName, const auto &originalMessage,
-                        const auto &flags,
-                        const auto self) -> std::optional<HighlightResult> {
+                        const auto &flags, const auto self,
+                        const auto & /*channelName*/) -> std::optional<HighlightResult> {
                 (void)args;             // unused
                 (void)senderName;       // unused
                 (void)originalMessage;  // unused
@@ -499,7 +528,7 @@ void HighlightController::rebuildChecks(Settings &settings)
 std::pair<bool, HighlightResult> HighlightController::check(
     const MessageParseArgs &args, const std::vector<TwitchBadge> &twitchBadges,
     const QString &senderName, const QString &originalMessage,
-    const MessageFlags &messageFlags) const
+    const MessageFlags &messageFlags, const QString &channelName) const
 {
     bool highlighted = false;
     auto result = HighlightResult::emptyResult();
@@ -516,7 +545,8 @@ std::pair<bool, HighlightResult> HighlightController::check(
     for (const auto &check : *checks)
     {
         if (auto checkResult = check.cb(args, twitchBadges, senderName,
-                                        originalMessage, messageFlags, self);
+                                        originalMessage, messageFlags, self,
+                                        channelName);
             checkResult)
         {
             highlighted = true;

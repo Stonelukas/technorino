@@ -14,6 +14,8 @@
 #include <QUrl>
 
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace chatterino {
 
@@ -29,7 +31,10 @@ public:
      */
     HighlightPhrase(const QString &pattern, bool showInMentions, bool hasAlert,
                     bool hasSound, bool isRegex, bool isCaseSensitive,
-                    const QString &soundUrl, QColor color);
+                    const QString &soundUrl, QColor color,
+                    bool globalHighlight = true,
+                    std::vector<std::string> channels = {},
+                    std::vector<std::string> excludedChannels = {});
 
     /**
      * @brief Create a new HighlightPhrase.
@@ -38,7 +43,10 @@ public:
      */
     HighlightPhrase(const QString &pattern, bool showInMentions, bool hasAlert,
                     bool hasSound, bool isRegex, bool isCaseSensitive,
-                    const QString &soundUrl, std::shared_ptr<QColor> color);
+                    const QString &soundUrl, std::shared_ptr<QColor> color,
+                    bool globalHighlight = true,
+                    std::vector<std::string> channels = {},
+                    std::vector<std::string> excludedChannels = {});
 
     const QString &getPattern() const;
     bool showInMentions() const;
@@ -77,6 +85,9 @@ public:
     bool isCaseSensitive() const;
     const QUrl &getSoundUrl() const;
     const std::shared_ptr<QColor> getColor() const;
+    bool isGlobalHighlight() const;
+    const std::vector<std::string> &getChannels() const;
+    const std::vector<std::string> &getExcludedChannels() const;
 
     /*
      * XXX: Use the constexpr constructor here once we are building with
@@ -103,6 +114,9 @@ private:
     QUrl soundUrl_;
     std::shared_ptr<QColor> color_;
     QRegularExpression regex_;
+    bool globalHighlight_{true};
+    std::vector<std::string> channels_;
+    std::vector<std::string> excludedChannels_;
 };
 
 }  // namespace chatterino
@@ -113,7 +127,7 @@ namespace {
 chatterino::HighlightPhrase constructError()
 {
     return chatterino::HighlightPhrase(QString(), false, false, false, false,
-                                       false, QString(), QColor());
+                                       false, QString(), QColor(), true, {}, {});
 }
 }  // namespace
 
@@ -123,6 +137,8 @@ struct Serialize<chatterino::HighlightPhrase> {
                                 rapidjson::Document::AllocatorType &a)
     {
         rapidjson::Value ret(rapidjson::kObjectType);
+        rapidjson::Value ret_channels(rapidjson::kArrayType);
+        rapidjson::Value ret_excluded(rapidjson::kArrayType);
 
         chatterino::rj::set(ret, "pattern", value.getPattern(), a);
         chatterino::rj::set(ret, "showInMentions", value.showInMentions(), a);
@@ -133,6 +149,19 @@ struct Serialize<chatterino::HighlightPhrase> {
         chatterino::rj::set(ret, "soundUrl", value.getSoundUrl().toString(), a);
         chatterino::rj::set(ret, "color",
                             value.getColor()->name(QColor::HexArgb), a);
+        chatterino::rj::set(ret, "global", value.isGlobalHighlight(), a);
+
+        for (const auto &channel : value.getChannels())
+        {
+            chatterino::rj::add(ret_channels, channel, a);
+        }
+        chatterino::rj::set(ret, "channels", ret_channels, a);
+
+        for (const auto &channel : value.getExcludedChannels())
+        {
+            chatterino::rj::add(ret_excluded, channel, a);
+        }
+        chatterino::rj::set(ret, "excluded_channels", ret_excluded, a);
 
         return ret;
     }
@@ -158,6 +187,9 @@ struct Deserialize<chatterino::HighlightPhrase> {
         bool _isCaseSensitive = false;
         QString _soundUrl;
         QString encodedColor;
+        bool _isGlobalHighlight = true;
+        std::vector<std::string> _channels;
+        std::vector<std::string> _excludedChannels;
 
         chatterino::rj::getSafe(value, "pattern", _pattern);
         chatterino::rj::getSafe(value, "showInMentions", _showInMentions);
@@ -167,6 +199,10 @@ struct Deserialize<chatterino::HighlightPhrase> {
         chatterino::rj::getSafe(value, "case", _isCaseSensitive);
         chatterino::rj::getSafe(value, "soundUrl", _soundUrl);
         chatterino::rj::getSafe(value, "color", encodedColor);
+        // "global" key absent means backward compat: fire in all channels
+        chatterino::rj::getSafe(value, "global", _isGlobalHighlight);
+        chatterino::rj::getSafe(value, "channels", _channels);
+        chatterino::rj::getSafe(value, "excluded_channels", _excludedChannels);
 
         auto _color = QColor(encodedColor);
         if (!_color.isValid())
@@ -174,9 +210,10 @@ struct Deserialize<chatterino::HighlightPhrase> {
             _color = chatterino::HighlightPhrase::FALLBACK_HIGHLIGHT_COLOR;
         }
 
-        return chatterino::HighlightPhrase(_pattern, _showInMentions, _hasAlert,
-                                           _hasSound, _isRegex,
-                                           _isCaseSensitive, _soundUrl, _color);
+        return chatterino::HighlightPhrase(
+            _pattern, _showInMentions, _hasAlert, _hasSound, _isRegex,
+            _isCaseSensitive, _soundUrl, _color, _isGlobalHighlight, _channels,
+            _excludedChannels);
     }
 };
 

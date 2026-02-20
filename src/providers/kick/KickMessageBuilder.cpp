@@ -367,7 +367,8 @@ HighlightAlert processHighlights(KickMessageBuilder &builder,
     }
 
     auto [highlighted, highlightResult] = getApp()->getHighlights()->check(
-        args, {}, builder->loginName, builder->messageText, builder->flags);
+        args, {}, builder->loginName, builder->messageText, builder->flags,
+        builder->channelName);
 
     if (!highlighted)
     {

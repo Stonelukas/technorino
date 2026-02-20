@@ -16,9 +16,11 @@
 #include "widgets/helper/EditableModelView.hpp"
 
 #include <QCheckBox>
+#include <QFormLayout>
 #include <QGroupBox>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListView>
 #include <QPushButton>
 #include <QTableView>
@@ -31,6 +33,7 @@ using namespace literals;
 static void addPhrasesTab(LayoutCreator<QVBoxLayout> box);
 static void addUsersTab(IgnoresPage &page, LayoutCreator<QVBoxLayout> box,
                         QStringListModel &model);
+static void addBridgeTab(IgnoresPage &page, LayoutCreator<QVBoxLayout> box);
 
 IgnoresPage::IgnoresPage()
 {
@@ -41,6 +44,7 @@ IgnoresPage::IgnoresPage()
     addPhrasesTab(tabs.appendTab(new QVBoxLayout, "Messages"));
     addUsersTab(*this, tabs.appendTab(new QVBoxLayout, "Users"),
                 this->userListModel_);
+    addBridgeTab(*this, tabs.appendTab(new QVBoxLayout, "Bridge"));
     this->onShow();
 }
 
@@ -122,6 +126,42 @@ void addUsersTab(IgnoresPage &page, LayoutCreator<QVBoxLayout> users,
 
     users.emplace<QLabel>("List of blocked users:");
     users.emplace<QListView>()->setModel(&userModel);
+}
+
+void addBridgeTab(IgnoresPage &page, LayoutCreator<QVBoxLayout> layout)
+{
+    layout.emplace<QLabel>(
+        "Allow a bridge bot to impersonate messages from other platforms.\n"
+        "Messages from the bot matching '[X] <user> text' are rewritten "
+        "to show the platform user as the author.");
+
+    auto *s = getSettings();
+
+    layout.append(
+        page.createCheckBox("Enable bridge impersonation",
+                            s->allowBridgeImpersonation));
+
+    auto form = layout.emplace<QFormLayout>().withoutMargin();
+    {
+        auto *edit = form.emplace<QLineEdit>().getElement();
+        edit->setPlaceholderText("supabridge");
+        edit->setText(s->bridgeUser);
+
+        s->bridgeUser.connect([edit](const QString &val) {
+            if (edit->text() != val)
+            {
+                edit->setText(val);
+            }
+        });
+        QObject::connect(edit, &QLineEdit::textChanged,
+                         [s](const QString &text) {
+                             s->bridgeUser = text;
+                         });
+
+        form->addRow("Bridge bot username:", edit);
+    }
+
+    layout->addStretch(1);
 }
 
 void IgnoresPage::onShow()

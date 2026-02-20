@@ -11,6 +11,7 @@
 #include <span>
 
 class QAbstractTableModel;
+class QPushButton;
 class QTableView;
 class QHBoxLayout;
 
@@ -28,8 +29,16 @@ public:
     QAbstractTableModel *getModel();
 
     pajlada::Signals::NoArgSignal addButtonPressed;
+    pajlada::Signals::NoArgSignal selectChannelPressed;
+    pajlada::Signals::NoArgSignal excludeChannelPressed;
 
     void addCustomButton(QWidget *widget);
+    void addSelectChannelHighlight();
+    void addExcludeChannelHighlight();
+    void disableSelectChannelButton();
+    void enableSelectChannelButton();
+    void disableExcludeChannelButton();
+    void enableExcludeChannelButton();
     void addRegexHelpLink();
 
     bool filterSearchResults(const QString &query,
@@ -40,6 +49,8 @@ private:
     QTableView *tableView_{};
     QAbstractTableModel *model_{};
     QHBoxLayout *buttons_{};
+    QPushButton *selectChannelButton_{};
+    QPushButton *excludeChannelButton_{};
 
     void moveRow(int dir);
 };
