@@ -1,108 +1,160 @@
-just a fork of features i like from other forks + my own features :)
+# technorino
 
-Features taken from:
+A curated personal fork of **Chatterino7** — a feature-rich chat client for Twitch and Kick.tv built with C++ and Qt6.
 
-- https://github.com/MrAuro/chatterino2
-- https://github.com/Mm2PL/dankerino
+## What is technorino?
 
-![chatterinoLogo](https://user-images.githubusercontent.com/41973452/272541622-52457e89-5f16-4c83-93e7-91866c25b606.png)
-Chatterino7 [![GitHub Actions Build (Windows, Ubuntu, MacOS)](https://github.com/seventv/chatterino7/actions/workflows/build.yml/badge.svg?branch=chatterino7)](https://github.com/SevenTV/chatterino7/actions?query=workflow%3ABuild+branch%3Achatterino7) [![Chocolatey Package](https://img.shields.io/chocolatey/v/chatterino7?include_prereleases)](https://chocolatey.org/packages/chatterino7)
-============
+technorino is a **feature fork** that integrates carefully selected features from the Chatterino ecosystem:
+- **Chatterino7** (SevenTV) — 7TV paints, cosmetics, animated avatars, FFZ 4x images
+- **leafyrino** — UX enhancements (quick tab scroll, split dragging, custom emote scales, auto-collapse)
+- **dankerino** — Moderation and cosmetics extensions
+- **Plus original features** — IPC tab sync, pinned chat toasts, low-trust moderation commands, and more
 
-Chatterino7 is a fork of Chatterino 2. This fork mainly contains features that aren't accepted into Chatterino 2, most notably 7TV subscriber features.
+**Base:** Chatterino7 (`feat/ipc-name-tab-sync` branch)
+**Language:** C++17 | **UI Framework:** Qt6 | **Build:** CMake + vcpkg
 
-### Features of Chatterino7
+## Key Features
 
-- 7TV Name Paints
+### Tier 1 — Core Enhancements
+- **7TV Integration:** Name paints, cosmetics, animated profile avatars
+- **Extended Emotes:** FFZ 4x images, personal emote preview
+- **Dankerino Cosmetics:** Additional visual customization
+- **UX Improvements:** Quick tab scroll, split dragging, custom scales, message hover actions, auto chat collapse
+- **IPC Control:** `technorino-ipc` CLI tool for tab selection and external messaging
 
-- 7TV Personal Emotes
+### Tier 2 — Advanced Features
+- **Bridge Impersonation:** Test commands with bridge-only permissions (Moderation/Ignore tab)
+- **Search Engine Selection:** Choose default search backend (Quick menu + Settings)
+- **Send Wait Timer:** Visual cooldown feedback in chat input during slow mode
+- **Mnemonic Shortcuts:** Alt+Key navigation for quick actions
+- **Low-Trust Commands:** `/monitor`, `/restrict`, `/unmonitor`, `/unrestrict` moderation tools
+- **Highlight Filters:** Per-rule channel inclusion/exclusion for highlights
 
-- 7TV Animated Profile Avatars
+### Pinned Chat & Toast System
+Real-time notifications for pinned Twitch messages with desktop integration.
 
-- 4x Images (7TV and FFZ)
+## Downloads
 
-### Screenshots
+| Platform | Link | Status |
+|----------|------|--------|
+| **GitHub Releases** | [Latest Release](../../releases/latest) | Stable builds |
+| **Nightly Build** | [Nightly](../../releases/tag/nightly-build) | Latest features |
+| **Windows (Chocolatey)** | `choco install chatterino7` | Community package |
 
-![Example of Personal Emotes](https://user-images.githubusercontent.com/27637025/227032811-837c56eb-7724-431b-b00e-b944c9289dff.png)
-![Example of Paints](https://user-images.githubusercontent.com/27637025/227034147-cb1fcd76-dbae-4878-9551-96ffa64dd1a9.png)
+For detailed build instructions, see:
+- [Building on Linux](BUILDING_ON_LINUX.md)
+- [Building on Windows](BUILDING_ON_WINDOWS.md)
+- [Building on macOS](BUILDING_ON_MAC.md)
+- [Building on FreeBSD](BUILDING_ON_FREEBSD.md)
 
-### Downloads
+## Quick Start
 
-**Stable builds** can be downloaded from the [releases section](https://github.com/SevenTV/chatterino7/releases/latest).
-
-To test new features, you can download the **nighly build** [here](https://github.com/SevenTV/chatterino7/releases/tag/nightly-build).
-
-Windows users can install Chatterino7 [from Chocolatey](https://chocolatey.org/packages/chatterino7).
-
-### Issues
-
-If you have issues such as crashes or weird behaviour regarding 7TV features, report them [in the issue-section](https://github.com/SevenTV/chatterino7/issues). If you have issues with other features, please report them [in the upstream issue-section](https://github.com/Chatterino/chatterino2/issues).
-
-### Discord
-
-If you don't have a GitHub account and want to report issues or want to join the community you can join the official 7TV Discord using the link here: <https://discord.com/invite/7tv>.
-
-### AVIF Support
-
-When building Chatterino 7, you might not have access to a static build of `libavif`. In that case, you can define `CHATTERINO_NO_AVIF_PLUGIN` in CMake. If you have `qavif.so` from [kimageformats](https://invent.kde.org/frameworks/kimageformats) installed on your system, Chatterino will pick it up and use AVIF images.
-
-## Original Chatterino 2 Readme
-
-Chatterino 2 is a chat client for [Twitch.tv](https://twitch.tv).
-The Chatterino 2 wiki can be found [here](https://wiki.chatterino.com).
-Contribution guidelines can be found [here](https://wiki.chatterino.com/Contributing%20for%20Developers).
-
-## Download
-
-Current releases are available at [https://chatterino.com](https://chatterino.com).
-Windows users can also install Chatterino [from Chocolatey](https://chocolatey.org/packages/chatterino).
-
-## Nightly build
-
-You can download the latest Chatterino 2 build over [here](https://github.com/Chatterino/chatterino2/releases/tag/nightly-build)
-
-You might also need to install the [VC++ Redistributables](https://aka.ms/vs/17/release/vc_redist.x64.exe) from Microsoft if you do not have it installed already.  
-If you still receive an error about `MSVCR120.dll missing`, then you should install the [VC++ 2013 Restributable](https://download.microsoft.com/download/2/E/6/2E61CFA4-993B-4DD4-91DA-3737CD5CD6E3/vcredist_x64.exe).
-
-## Building
-
-To get source code with required submodules run:
-
-```shell
-git clone --recurse-submodules https://github.com/Chatterino/chatterino2.git
+### Clone & Build
+```bash
+git clone --recurse-submodules https://github.com/stonelukas/technorino.git
+cd technorino
+cmake -B build -DBUILD_WITH_QT6=ON
+cmake --build build --config Release
 ```
 
-or
-
-```shell
-git clone https://github.com/Chatterino/chatterino2.git
-cd chatterino2
-git submodule update --init --recursive
+### With vcpkg (Windows recommended)
+```bash
+cmake -B build -DCMAKE_TOOLCHAIN_FILE=path/to/vcpkg/scripts/buildsystems/vcpkg.cmake
+cmake --build build --config Release
 ```
 
-- [Building on Windows](../master/BUILDING_ON_WINDOWS.md)
-- [Building on Windows with vcpkg](../master/BUILDING_ON_WINDOWS_WITH_VCPKG.md)
-- [Building on Linux](../master/BUILDING_ON_LINUX.md)
-- [Building on macOS](../master/BUILDING_ON_MAC.md)
-- [Building on FreeBSD](../master/BUILDING_ON_FREEBSD.md)
+For detailed platform-specific setup, read the `BUILDING_ON_*` guides in the repository root.
 
-## Git blame
+## IPC Command Line Tool
 
-This project has big commits in the history which touch most files while only doing stylistic changes. To improve the output of git-blame, consider setting:
+Control technorino windows and tabs externally:
 
-```shell
-git config blame.ignoreRevsFile .git-blame-ignore-revs
+```bash
+# List open notebooks
+technorino-ipc --list-notebooks
+
+# Select a tab by name
+technorino-ipc --select-tab "channel name"
+
+# Send a message
+technorino-ipc --send-message "Hello!"
 ```
 
-This will ignore all revisions mentioned in the [`.git-blame-ignore-revs`
-file](./.git-blame-ignore-revs). GitHub does this by default.
+See `tools/ipc-sender/` for full documentation.
 
-## Code style
+## Development
 
-The code is formatted using [clang-format](https://clang.llvm.org/docs/ClangFormat.html). Our configuration is found in the [.clang-format](.clang-format) file in the repository root directory.
+### Code Standards
+- **Formatting:** clang-format (config: `.clang-format`)
+- **File Size:** Keep code files under 200 lines
+- **Naming:** PascalCase (classes), camelCase (functions), UPPER_SNAKE_CASE (constants)
+- **Contribution Guide:** See [CONTRIBUTING.md](CONTRIBUTING.md)
 
-For more contribution guidelines, take a look at [the wiki](https://wiki.chatterino.com/Contributing%20for%20Developers/).
+### Architecture
+```
+Notebook (Tab Container)
+  ├─ SplitContainer (Layout Tree)
+  │  └─ Split (Chat View)
+  │     ├─ ChannelView (Message Rendering)
+  │     ├─ SplitInput (Compose Area)
+  │     └─ SplitHeader (Metadata)
+  └─ Providers (Data Layer)
+     ├─ TwitchChannel
+     ├─ KickChannel
+     └─ Emote Loaders (7TV, BTTV, FFZ)
+```
 
-## Doxygen
+For detailed architecture, see `docs/system-architecture.md`.
 
-Doxygen is used to generate project information daily and is available [here](https://doxygen.chatterino.com).
+### Project Structure
+- `src/widgets/` — UI components (tabs, splits, settings, dialogs)
+- `src/providers/` — Twitch, Kick, emote providers (7TV, BTTV, FFZ)
+- `src/controllers/` — Commands, plugins, highlights, hotkeys, filters
+- `src/messages/` — Message rendering and AST
+- `src/singletons/` — Application state, settings, theme, fonts
+- `src/common/` — Base channel types, network stack, utilities
+- `tools/ipc-sender/` — IPC CLI tool
+
+For complete codebase reference, see `docs/codebase-summary.md`.
+
+## Roadmap & Progress
+
+**Current:** Tier 2 features (100% complete as of 2026-02-20)
+**Next:** Tier 3 candidate features (planned)
+
+See:
+- `docs/development-roadmap.md` — Feature milestones and architecture decisions
+- `docs/project-changelog.md` — Detailed changelog with Tier 1 & 2 features
+- `plans/260220-1432-tier3-portable-features/` — Tier 3 planning documents
+
+## Issues & Support
+
+- **technorino-specific issues:** [Report here](../../issues)
+- **Upstream (Chatterino7/2 issues):** [SevenTV tracker](https://github.com/SevenTV/chatterino7/issues) or [Chatterino2 tracker](https://github.com/Chatterino/chatterino2/issues)
+- **Community:** [7TV Discord](https://discord.com/invite/7tv)
+
+## Documentation
+
+- [Project Overview & Requirements](docs/project-overview-pdr.md)
+- [Codebase Summary](docs/codebase-summary.md)
+- [Code Standards & Conventions](docs/code-standards.md)
+- [System Architecture](docs/system-architecture.md)
+- [Development Roadmap](docs/development-roadmap.md)
+- [Build & Release Guides](docs/make-release.md)
+
+## License
+
+Chatterino7 and technorino inherit the MIT License from the original Chatterino2 project. See LICENSE file for details.
+
+## Acknowledgments
+
+Built on the shoulders of giants:
+- **Chatterino2** — Original chat client by the Chatterino team
+- **Chatterino7** — 7TV integration and advanced features (SevenTV)
+- **leafyrino** — UX refinements and custom features
+- **dankerino** — Extended cosmetics and moderation tools
+
+---
+
+**Repository:** [technorino](../../)
+**Upstream:** [Chatterino7](https://github.com/SevenTV/chatterino7) → [Chatterino2](https://github.com/Chatterino/chatterino2)
