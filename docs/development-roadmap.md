@@ -6,7 +6,7 @@ Strategic roadmap for technorino features, tracking progress from upstream and p
 
 **Last Updated:** 2026-02-20
 **Current Branch:** feat/ipc-name-tab-sync
-**Active Work:** Tier 2 Portable Features (100% complete)
+**Active Work:** Tier 3 Portable Features (100% complete)
 
 ## Milestones
 
@@ -56,16 +56,29 @@ Advanced features extending chat moderation, settings, and UX.
 
 ---
 
-### Tier 3 Candidate Features — PLANNED
+### Tier 3 Portable Features — COMPLETE (2026-02-20)
 
-Features identified for consideration. Prioritized by complexity and demand.
+Medium-high effort features extending moderation, badges, and chat customization.
+
+| Phase | ID | Feature | Effort | Status | Notes |
+|-------|----|---------|---------|----|-------|
+| 1 | D3 | Configurable rate limit delays | 45m | ✓ Done | SpinBox UI controls |
+| 2 | L10 | Custom tab colors | 2h | ✓ Done | Right-click color picker, JSON persistence |
+| 3 | L2 + H1 | Homies badges + emotes | 3h | ✓ Done | 3-source badges, extended BadgeRegistry |
+| 4 | F1 + F2 | Rainbow username colors + default | 4h | ✓ Done | HSL cycling, named color fallback, restore |
+
+**Progress:** 4/4 (100%) | **Total Effort:** ~9.75h
+**Completion Date:** 2026-02-20
+
+---
+
+### Tier 4+ Candidate Features — PLANNED
+
+Features identified for future consideration. Prioritized by complexity and demand.
 
 | ID | Feature | Source | Complexity | Notes |
 |----|---------|--------|-----------|-------|
-| L2 | Custom command aliases | leafyrino | Low | Single-pass string substitution |
 | L6 | Message timestamps | leafyrino | Low | Per-message or header stamp |
-| L10 | Custom moderation reasons | leafyrino | Medium | UI + persistence |
-| D3 | Dankerino theme export | dankerino | Medium | JSON serialization |
 | L15 | Auto-login remembered channels | leafyrino | Medium | Token + settings storage |
 | H5 | Dynamic theme colors | chatterino7 | High | Theme engine refactor |
 | C1 | Custom chat sounds | custom | Medium | Audio API + settings |

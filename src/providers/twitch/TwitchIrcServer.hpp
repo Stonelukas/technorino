@@ -194,6 +194,11 @@ private:
 
     bool prepareToSend(const std::shared_ptr<TwitchChannel> &channel);
 
+    // F1: Rainbow username colors
+    int currentRainbowHue_{0};
+    bool isRainbowChannel(const QString &channelName) const;
+    QString nextRainbowColor();
+
     QMap<QString, std::weak_ptr<Channel>> channels;
     std::mutex channelMutex;
 

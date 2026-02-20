@@ -25,6 +25,7 @@
 #include <boost/container_hash/hash.hpp>
 #include <QAbstractAnimation>
 #include <QApplication>
+#include <QColorDialog>
 #include <QDebug>
 #include <QDialogButtonBox>
 #include <QLabel>
@@ -162,6 +163,23 @@ NotebookTab::NotebookTab(Notebook *notebook)
                          this->highlightEnabled_ = checked;
                      });
     this->menu_.addAction(this->highlightNewMessagesAction_);
+
+    this->tabColorAction_ = this->menu_.addAction("Tab Color\u2026");
+    QObject::connect(this->tabColorAction_, &QAction::triggered, this,
+                     [this] {
+                         QColor color = QColorDialog::getColor(
+                             this->hasCustomTabColor() ? this->customTabColor_
+                                                       : Qt::white,
+                             this, "Choose Tab Color");
+                         if (color.isValid())
+                         {
+                             this->setCustomTabColor(color);
+                         }
+                     });
+    this->resetTabColorAction_ = this->menu_.addAction("Reset Tab Color");
+    this->resetTabColorAction_->setVisible(false);
+    QObject::connect(this->resetTabColorAction_, &QAction::triggered, this,
+                     &NotebookTab::resetCustomTabColor);
 
     this->menu_.addSeparator();
 
@@ -487,6 +505,32 @@ void NotebookTab::resetCustomTitle()
 bool NotebookTab::hasCustomTitle() const
 {
     return !this->customTitle_.isEmpty();
+}
+
+void NotebookTab::setCustomTabColor(const QColor &color)
+{
+    this->customTabColor_ = color;
+    this->resetTabColorAction_->setVisible(true);
+    getApp()->getWindows()->queueSave();
+    this->update();
+}
+
+void NotebookTab::resetCustomTabColor()
+{
+    this->customTabColor_ = QColor();
+    this->resetTabColorAction_->setVisible(false);
+    getApp()->getWindows()->queueSave();
+    this->update();
+}
+
+bool NotebookTab::hasCustomTabColor() const
+{
+    return this->customTabColor_.isValid();
+}
+
+QColor NotebookTab::getCustomTabColor() const
+{
+    return this->customTabColor_;
 }
 
 void NotebookTab::setDefaultTitle(const QString &title)
@@ -918,7 +962,14 @@ void NotebookTab::paintEvent(QPaintEvent *)
             break;
     }
 
-    painter.fillRect(bgRect, tabBackground);
+    if (this->hasCustomTabColor())
+    {
+        painter.fillRect(bgRect, this->customTabColor_);
+    }
+    else
+    {
+        painter.fillRect(bgRect, tabBackground);
+    }
 
     // draw color indicator line
     auto lineThickness = ceil((this->selected_ ? 2.f : 1.f) * scale);
@@ -979,7 +1030,18 @@ void NotebookTab::paintEvent(QPaintEvent *)
     }
 
     // set the pen color
-    painter.setPen(colors.text);
+    if (this->hasCustomTabColor())
+    {
+        const auto &c = this->customTabColor_;
+        double luminance =
+            0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue();
+        painter.setPen(luminance > 128 ? QColor(0, 0, 0)
+                                       : QColor(255, 255, 255));
+    }
+    else
+    {
+        painter.setPen(colors.text);
+    }
 
     float compactDivider = getCompactDivider(getSettings()->tabStyle);
     // set area for text

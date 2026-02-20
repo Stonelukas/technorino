@@ -397,6 +397,11 @@ set(SOURCE_FILES
         providers/ffz/FfzBadges.hpp
         providers/ffz/FfzEmotes.cpp
         providers/ffz/FfzEmotes.hpp
+
+        providers/homies/HomiesBadges.cpp
+        providers/homies/HomiesBadges.hpp
+        providers/homies/HomiesEmotes.cpp
+        providers/homies/HomiesEmotes.hpp
         providers/ffz/FfzUtil.cpp
         providers/ffz/FfzUtil.hpp
 

@@ -829,6 +829,12 @@ void SplitContainer::popup()
         popupContainer->getTab()->setCustomTitle(tab.customTitle_);
     }
 
+    // custom tab color
+    if (tab.tabColor_.isValid())
+    {
+        popupContainer->getTab()->setCustomTabColor(tab.tabColor_);
+    }
+
     // highlighting on new messages
     popupContainer->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
 

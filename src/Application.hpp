@@ -68,6 +68,8 @@ class IController;
 class SpellChecker;
 
 class KickChatServer;
+class HomiesBadges;
+class HomiesEmotes;
 
 class IApplication
 {
@@ -127,6 +129,8 @@ public:
     virtual eventsub::IController *getEventSub() = 0;
     virtual SpellChecker *getSpellChecker() = 0;
     virtual KickChatServer *getKickChatServer() = 0;
+    virtual HomiesBadges *getHomiesBadges() = 0;
+    virtual HomiesEmotes *getHomiesEmotes() = 0;
 
     int monoFontId;
 };
@@ -201,6 +205,8 @@ private:
     std::unique_ptr<pronouns::Pronouns> pronouns;
     std::unique_ptr<SpellChecker> spellChecker;
     std::unique_ptr<KickChatServer> kickChatServer;
+    std::unique_ptr<HomiesBadges> homiesBadges;
+    std::unique_ptr<HomiesEmotes> homiesEmotes;
 #ifdef CHATTERINO_HAVE_PLUGINS
     std::unique_ptr<PluginController> plugins;
 #endif
@@ -259,6 +265,8 @@ public:
     ITwitchUsers *getTwitchUsers() override;
     SpellChecker *getSpellChecker() override;
     KickChatServer *getKickChatServer() override;
+    HomiesBadges *getHomiesBadges() override;
+    HomiesEmotes *getHomiesEmotes() override;
 
 private:
     void initNm(const Paths &paths);

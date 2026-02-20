@@ -153,6 +153,28 @@ void TechnorinoPage::initLayout(GeneralPageView &layout)
     SettingWidget::checkbox("Use bot limits for JOINs", s.useBotLimitsJoin)
         ->setTooltip("Use bot limits for JOINs")
         ->addTo(layout);
+    SettingWidget::intInput("High rate limit delay (ms)",
+                            s.twitchHighRateLimitDelay,
+                            {
+                                .min = 50,
+                                .max = 5000,
+                                .singleStep = 50,
+                                .suffix = u" ms"_s,
+                            })
+        ->setTooltip("Minimum delay between messages when you have mod/high "
+                     "rate limits (default: 100ms)")
+        ->addTo(layout);
+    SettingWidget::intInput("Low rate limit delay (ms)",
+                            s.twitchLowRateLimitDelay,
+                            {
+                                .min = 50,
+                                .max = 5000,
+                                .singleStep = 50,
+                                .suffix = u" ms"_s,
+                            })
+        ->setTooltip("Minimum delay between messages in normal channels "
+                     "(default: 1100ms)")
+        ->addTo(layout);
     SettingWidget::checkbox(
         "Enable. Required for abnormal nonce and webchat detection to work!",
         s.nonceFuckeryEnabled)
@@ -188,6 +210,73 @@ void TechnorinoPage::initLayout(GeneralPageView &layout)
                             s.markdownParsing)
         ->setTooltip("Markdown parsing (Experimental)")
         ->addTo(layout);
+
+    layout.addTitle("Rainbow Username Colors");
+    SettingWidget::checkbox("Enable rainbow colors", s.rainbowMessages)
+        ->setTooltip(
+            "Rotate your username color on every message you send")
+        ->addTo(layout);
+    SettingWidget::intInput("Speed (hue step per message)", s.rainbowSpeed,
+                            {
+                                .min = 1,
+                                .max = 180,
+                                .singleStep = 5,
+                            })
+        ->setTooltip("How many degrees to advance the hue each message")
+        ->addTo(layout);
+    SettingWidget::intInput("Starting hue (0-359)", s.rainbowStartingHue,
+                            {
+                                .min = 0,
+                                .max = 359,
+                                .singleStep = 10,
+                            })
+        ->setTooltip("Starting hue angle on the color wheel")
+        ->addTo(layout);
+    SettingWidget::intInput("Saturation %", s.rainbowSaturation,
+                            {
+                                .min = 0,
+                                .max = 100,
+                                .singleStep = 5,
+                            })
+        ->setTooltip(
+            "Color saturation (only used with hex/prime color mode)")
+        ->addTo(layout);
+    SettingWidget::intInput("Lightness %", s.rainbowLight,
+                            {
+                                .min = 0,
+                                .max = 100,
+                                .singleStep = 5,
+                            })
+        ->setTooltip(
+            "Color lightness (only used with hex/prime color mode)")
+        ->addTo(layout);
+    SettingWidget::checkbox("Use hex colors (requires Turbo/Prime)",
+                            s.rainbowMessagesPrime)
+        ->setTooltip(
+            "Use arbitrary hex colors instead of named Twitch colors. "
+            "Requires a Turbo or Prime subscription.")
+        ->addTo(layout);
+    SettingWidget::checkbox("Per-channel whitelist", s.allowRainbowChannels)
+        ->setTooltip("Only apply rainbow colors in whitelisted channels")
+        ->addTo(layout);
+    SettingWidget::lineEdit("Channels (comma-separated)", s.rainbowChannels,
+                            "e.g. channel1,channel2")
+        ->setTooltip(
+            "Comma-separated list of channels to apply rainbow colors in")
+        ->addTo(layout);
+
+    layout.addTitle("Default Color (F2)");
+    SettingWidget::checkbox("Restore default color when rainbow disabled",
+                            s.enableDefaultColor)
+        ->setTooltip(
+            "Automatically restore your default username color when "
+            "rainbow is turned off")
+        ->addTo(layout);
+    SettingWidget::lineEdit("Default color (hex or Twitch color name)",
+                            s.defaultColor, "e.g. #FF4500 or Red")
+        ->setTooltip("The color to restore when rainbow is disabled")
+        ->addTo(layout);
+
     layout.addStretch();
 
     // invisible element for width

@@ -6,6 +6,12 @@ All notable changes to technorino are documented here.
 
 ### Added
 
+#### Tier 3 Portable Features (2026-02-20)
+- **D3 Configurable Rate Limit Delays** — User-tunable send delay settings replacing hardcoded Twitch rate limits. SpinBox controls in settings. [Settings.hpp, TwitchIrcServer.cpp, TechnorinoPage.cpp]
+- **L10 Custom Tab Colors** — Right-click tab context menu to set custom background color. Luminance-based auto-inverting text. Color persisted in window layout JSON. [NotebookTab.hpp/cpp, WindowManager.cpp, SplitContainer.cpp]
+- **L2+H1 Homies Badges and Emotes** — Multi-source badge provider (chatterinohomies.com, itzalex badges x2). Extended BadgeRegistry with virtual multi-badge support. Global Homies emotes with autocomplete. [BadgeRegistry.hpp, HomiesBadges.hpp/cpp, HomiesEmotes.hpp/cpp, Application.hpp/cpp, MessageBuilder.cpp, Settings.hpp]
+- **F1+F2 Rainbow Username Colors** — HSL-based cyclic Twitch chat color updates. Named color fallback for non-Prime users. Default color restore (F2) on toggle. Per-channel whitelist support. [Settings.hpp, TwitchIrcServer.hpp/cpp, TechnorinoPage.cpp]
+
 #### Tier 2 Portable Features (2026-02-20)
 - **D2 Bridge Impersonation** — Settings UI in Moderation/Ignore tab for bridge user selection. Allows testing bridge-only commands. [Settings.hpp, MessageBuilder.cpp, IgnoresPage.cpp]
 - **L5 Search Engine Selection** — Choose default search engine from settings. Quick reference context menu on search terms. [Settings.hpp, ChannelView.cpp, GeneralPage.cpp]

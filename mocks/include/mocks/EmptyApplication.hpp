@@ -314,6 +314,22 @@ public:
         return nullptr;
     }
 
+    HomiesBadges *getHomiesBadges() override
+    {
+        assert(false &&
+               "EmptyApplication::getHomiesBadges was called without "
+               "being initialized");
+        return nullptr;
+    }
+
+    HomiesEmotes *getHomiesEmotes() override
+    {
+        assert(false &&
+               "EmptyApplication::getHomiesEmotes was called without "
+               "being initialized");
+        return nullptr;
+    }
+
     QTemporaryDir settingsDir;
     Paths paths_;
     Args args_;

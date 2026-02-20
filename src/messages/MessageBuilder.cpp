@@ -31,6 +31,8 @@
 #include "providers/ffz/FfzEmotes.hpp"
 #include "providers/links/LinkResolver.hpp"
 #include "providers/seventv/SeventvBadges.hpp"
+#include "providers/homies/HomiesBadges.hpp"
+#include "providers/homies/HomiesEmotes.hpp"
 #include "providers/seventv/SeventvEmotes.hpp"
 #include "providers/seventv/SeventvPersonalEmotes.hpp"
 #include "providers/twitch/api/Helix.hpp"
@@ -535,6 +537,7 @@ EmotePtr parseEmote(TwitchChannel *twitchChannel, const QString &userID,
     const auto *globalFfzEmotes = getApp()->getFfzEmotes();
     const auto *globalBttvEmotes = getApp()->getBttvEmotes();
     const auto *globalSeventvEmotes = getApp()->getSeventvEmotes();
+    const auto *globalHomiesEmotes = getApp()->getHomiesEmotes();
 
     std::optional<EmotePtr> emote{};
 
@@ -582,6 +585,12 @@ EmotePtr parseEmote(TwitchChannel *twitchChannel, const QString &userID,
     }
 
     emote = globalSeventvEmotes->globalEmote(name);
+    if (emote)
+    {
+        return *emote;
+    }
+
+    emote = globalHomiesEmotes->emote(name);
     if (emote)
     {
         return *emote;
@@ -1803,6 +1812,7 @@ std::pair<MessagePtrMut, HighlightAlert> MessageBuilder::makeIrcMessage(
     builder.appendFfzBadges(twitchChannel, userID);
     builder.appendBttvBadges(userID);
     builder.appendSeventvBadges(userID);
+    builder.appendHomiesBadges(userID);
 
     builder.appendUsername(tags, args);
 
@@ -2817,6 +2827,21 @@ void MessageBuilder::appendSeventvBadges(const QString &userID)
 
         /// e.g. "7tv:NNYS 2024"
         this->message().externalBadges.emplace_back((*badge)->name.string);
+    }
+}
+
+void MessageBuilder::appendHomiesBadges(const QString &userID)
+{
+    if (!getSettings()->showBadgesHomies)
+        return;
+
+    for (const auto &badge :
+         getApp()->getHomiesBadges()->getUserBadges(UserId{userID}))
+    {
+        this->emplace<BadgeElement>(badge, MessageElementFlag::BadgeHomies);
+
+        /// e.g. "homies:usVesper Badge"
+        this->message().externalBadges.emplace_back(badge->name.string);
     }
 }
 

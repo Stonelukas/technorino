@@ -286,6 +286,7 @@ public:
         "/appearance/badges/useCustomFfzVipBadges", true};
     BoolSetting showBadgesBttv = {"/appearance/badges/bttv", true};
     BoolSetting showBadgesSevenTV = {"/appearance/badges/seventv", true};
+    BoolSetting showBadgesHomies = {"/appearance/badges/homies", true};
     BoolSetting animateSevenTVBadges = {"/appearance/badges/animateSeventv",
                                         true};
     QSizeSetting lastPopupSize = {
@@ -708,6 +709,9 @@ public:
     BoolSetting watchingTabLiveSound = {"/misc/watchingTabLiveSound", false};
     BoolSetting useBotLimitsMessage = {"/misc/botLimitsMessage", false};
     BoolSetting useBotLimitsJoin = {"/misc/botLimitsJoin", false};
+    // D3 — configurable rate limit delays
+    IntSetting twitchHighRateLimitDelay = {"/limits/highRateLimitDelay", 100};
+    IntSetting twitchLowRateLimitDelay = {"/limits/lowRateLimitDelay", 1100};
     BoolSetting betaUpdates = {"/misc/beta", false};
     BoolSetting abnormalNonceDetection = {"/misc/abnormalNonceDetection",
                                           false};
@@ -721,6 +725,18 @@ public:
     BoolSetting showBannedReason = {"/misc/showBannedReason", false};
     // Forserino: F6 — show user bio in usercard
     BoolSetting showUserBio = {"/misc/showUserBio", false};
+    // F1: Rainbow username colors
+    BoolSetting rainbowMessages = {"/rainbow/enabled", false};
+    BoolSetting rainbowMessagesPrime = {"/rainbow/prime", false};
+    IntSetting rainbowSpeed = {"/rainbow/speed", 10};
+    IntSetting rainbowStartingHue = {"/rainbow/startingHue", 0};
+    IntSetting rainbowSaturation = {"/rainbow/saturation", 100};
+    IntSetting rainbowLight = {"/rainbow/lightness", 50};
+    BoolSetting allowRainbowChannels = {"/rainbow/useWhitelist", false};
+    QStringSetting rainbowChannels = {"/rainbow/channels", ""};
+    // F2: Default color (restore when rainbow disabled)
+    BoolSetting enableDefaultColor = {"/rainbow/defaultColorEnabled", false};
+    QStringSetting defaultColor = {"/rainbow/defaultColor", ""};
     // D2 — bridge user impersonation
     BoolSetting allowBridgeImpersonation = {"/misc/allowBridgeImpersonation",
                                             false};

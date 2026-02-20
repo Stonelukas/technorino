@@ -6,6 +6,7 @@
 
 #include "common/ProviderId.hpp"
 
+#include <QColor>
 #include <QJsonObject>
 #include <QList>
 #include <QRect>
@@ -83,6 +84,7 @@ struct TabDescriptor {
     static TabDescriptor loadFromJSON(const QJsonObject &root);
 
     QString customTitle_;
+    QColor tabColor_;
     bool selected_{false};
     bool highlightsEnabled_{true};
 

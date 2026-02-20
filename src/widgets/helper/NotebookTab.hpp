@@ -11,6 +11,7 @@
 
 #include <pajlada/settings/setting.hpp>
 #include <pajlada/signals/signalholder.hpp>
+#include <QColor>
 #include <QMenu>
 #include <QPropertyAnimation>
 
@@ -35,6 +36,11 @@ public:
     void resetCustomTitle();
     bool hasCustomTitle() const;
     const QString &getCustomTitle() const;
+
+    void setCustomTabColor(const QColor &color);
+    void resetCustomTabColor();
+    bool hasCustomTabColor() const;
+    QColor getCustomTabColor() const;
     void setDefaultTitle(const QString &title);
     const QString &getDefaultTitle() const;
     const QString &getTitle() const;
@@ -148,6 +154,10 @@ private:
 
     QString customTitle_;
     QString defaultTitle_;
+    QColor customTabColor_;
+
+    QAction *tabColorAction_{};
+    QAction *resetTabColorAction_{};
 
     bool selected_{};
     bool mouseOver_{};

@@ -37,6 +37,7 @@
 #include <IrcMessage>
 #include <pajlada/signals/signal.hpp>
 #include <pajlada/signals/signalholder.hpp>
+#include <QColor>
 #include <QCoreApplication>
 #include <QJsonArray>
 #include <QMetaEnum>
@@ -223,6 +224,26 @@ TwitchIrcServer::TwitchIrcServer()
 
 void TwitchIrcServer::initialize()
 {
+    // F1: Initialize rainbow hue from settings
+    this->currentRainbowHue_ = getSettings()->rainbowStartingHue.getValue();
+
+    // F2: Restore default color when rainbow is disabled
+    getSettings()->rainbowMessages.connect(
+        [](bool enabled) {
+            if (!enabled && getSettings()->enableDefaultColor &&
+                !getSettings()->defaultColor.getValue().isEmpty())
+            {
+                getHelix()->updateUserChatColor(
+                    getApp()
+                        ->getAccounts()
+                        ->twitch.getCurrent()
+                        ->getUserId(),
+                    getSettings()->defaultColor.getValue(), [] {},
+                    [](HelixUpdateUserChatColorError, const QString &) {});
+            }
+        },
+        false);
+
     getApp()->getAccounts()->twitch.currentUserChanged.connect([this]() {
         postToThread([this] {
             this->connect();
@@ -801,7 +822,10 @@ bool TwitchIrcServer::prepareToSend(
     {
         maxMessageCount = 7499;
     }
-    auto minMessageOffset = (channel->hasHighRateLimit() ? 100ms : 1100ms);
+    auto minMessageOffset = std::chrono::milliseconds(
+        channel->hasHighRateLimit()
+            ? getSettings()->twitchHighRateLimitDelay.getValue()
+            : getSettings()->twitchLowRateLimitDelay.getValue());
 
     auto now = std::chrono::steady_clock::now();
 
@@ -849,6 +873,20 @@ void TwitchIrcServer::onMessageSendRequested(
     if (!canSend)
     {
         return;
+    }
+
+    // F1: Rainbow username colors — update color before sending
+    if (getSettings()->rainbowMessages &&
+        this->isRainbowChannel(channel->getName()))
+    {
+        const auto color = this->nextRainbowColor();
+        getHelix()->updateUserChatColor(
+            getApp()->getAccounts()->twitch.getCurrent()->getUserId(), color,
+            [] {},
+            [channel](HelixUpdateUserChatColorError /*status*/,
+                      const QString &msg) {
+                channel->addSystemMessage(u"Rainbow: " % msg);
+            });
     }
 
     if (getSettings()->shouldSendHelixChat())
@@ -1395,6 +1433,39 @@ void TwitchIrcServer::open(ConnectionType type)
     {
         this->readConnection_->open();
     }
+}
+
+// F1: Rainbow username colors helpers
+
+bool TwitchIrcServer::isRainbowChannel(const QString &channelName) const
+{
+    if (!getSettings()->allowRainbowChannels)
+        return true;
+    const auto channels =
+        getSettings()->rainbowChannels.getValue().split(u',', Qt::SkipEmptyParts);
+    return channels.contains(channelName, Qt::CaseInsensitive);
+}
+
+QString TwitchIrcServer::nextRainbowColor()
+{
+    const int hue = this->currentRainbowHue_;
+    this->currentRainbowHue_ =
+        (hue + getSettings()->rainbowSpeed.getValue()) % 360;
+
+    if (getSettings()->rainbowMessagesPrime)
+    {
+        QColor c = QColor::fromHsl(
+            hue,
+            getSettings()->rainbowSaturation.getValue() * 255 / 100,
+            getSettings()->rainbowLight.getValue() * 255 / 100);
+        return c.name();
+    }
+    static const char *NAMED_COLORS[] = {
+        "Blue",       "BlueViolet", "CadetBlue",  "Chocolate",
+        "Coral",      "DodgerBlue", "Firebrick",  "GoldenRod",
+        "Green",      "HotPink",    "OrangeRed",  "Red",
+        "SeaGreen",   "SpringGreen", "YellowGreen"};
+    return QString::fromLatin1(NAMED_COLORS[(hue * 15) / 360]);
 }
 
 }  // namespace chatterino

@@ -655,6 +655,12 @@ void WindowManager::encodeTab(SplitContainer *tab, bool isSelected,
         obj.insert("title", tab->getTab()->getCustomTitle());
     }
 
+    // custom tab color
+    if (tab->getTab()->hasCustomTabColor())
+    {
+        obj.insert("tabColor", tab->getTab()->getCustomTabColor().name());
+    }
+
     // selected
     if (isSelected)
     {
@@ -938,6 +944,12 @@ void WindowManager::applyWindowLayout(const WindowLayout &layout)
             if (!tab.customTitle_.isEmpty())
             {
                 page->getTab()->setCustomTitle(tab.customTitle_);
+            }
+
+            // set custom tab color
+            if (tab.tabColor_.isValid())
+            {
+                page->getTab()->setCustomTabColor(tab.tabColor_);
             }
 
             // selected

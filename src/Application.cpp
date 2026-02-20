@@ -43,6 +43,8 @@
 #include "providers/bttv/BttvLiveUpdates.hpp"
 #include "providers/chatterino/ChatterinoBadges.hpp"
 #include "providers/ffz/FfzBadges.hpp"
+#include "providers/homies/HomiesBadges.hpp"
+#include "providers/homies/HomiesEmotes.hpp"
 #include "providers/seventv/SeventvBadges.hpp"
 #include "providers/seventv/SeventvEventAPI.hpp"
 #include "providers/seventv/SeventvPaints.hpp"
@@ -214,6 +216,8 @@ Application::Application(Settings &_settings, const Paths &paths,
     , pronouns(new pronouns::Pronouns)
     , spellChecker(new SpellChecker)
     , kickChatServer(new KickChatServer)
+    , homiesBadges(new HomiesBadges)
+    , homiesEmotes(new HomiesEmotes)
 #ifdef CHATTERINO_HAVE_PLUGINS
     , plugins(new PluginController(paths))
 #endif
@@ -296,11 +300,13 @@ void Application::initialize(Settings &settings, const Paths &paths)
     this->windows->initialize();
 
     this->ffzBadges->load();
+    this->homiesBadges->load();
 
     // Load global emotes
     this->bttvEmotes->loadEmotes();
     this->ffzEmotes->loadEmotes();
     this->seventvEmotes->loadGlobalEmotes();
+    this->homiesEmotes->loadGlobalEmotes();
 
     this->twitch->initialize();
     this->kickChatServer->initialize();
@@ -693,6 +699,18 @@ KickChatServer *Application::getKickChatServer()
     assert(this->kickChatServer);
 
     return this->kickChatServer.get();
+}
+
+HomiesBadges *Application::getHomiesBadges()
+{
+    assert(this->homiesBadges);
+    return this->homiesBadges.get();
+}
+
+HomiesEmotes *Application::getHomiesEmotes()
+{
+    assert(this->homiesEmotes);
+    return this->homiesEmotes.get();
 }
 
 void Application::aboutToQuit()

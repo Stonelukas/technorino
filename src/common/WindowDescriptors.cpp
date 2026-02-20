@@ -140,6 +140,17 @@ TabDescriptor TabDescriptor::loadFromJSON(const QJsonObject &tabObj)
         tab.customTitle_ = titleVal.toString();
     }
 
+    // Load tab custom color
+    QJsonValue colorVal = tabObj.value("tabColor");
+    if (colorVal.isString())
+    {
+        QColor c(colorVal.toString());
+        if (c.isValid())
+        {
+            tab.tabColor_ = c;
+        }
+    }
+
     // Load tab selected state
     tab.selected_ = tabObj.value("selected").toBool(false);
 
