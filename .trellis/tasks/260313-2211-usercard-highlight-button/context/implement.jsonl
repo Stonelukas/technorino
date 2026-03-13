@@ -1,0 +1,4 @@
+{"path": ".trellis/spec/frontend/index.md", "reason": "Qt widget and UI guidance"}
+{"path": ".trellis/spec/frontend/widgets.md", "reason": "Widget and settings-page patterns"}
+{"path": ".trellis/spec/backend/index.md", "reason": "Core architecture guidance"}
+{"path": ".trellis/spec/backend/core-patterns.md", "reason": "Provider/controller/settings patterns"}

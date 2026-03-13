@@ -1,0 +1,6 @@
+# Ignore current task marker (local state)
+.current-task
+
+# Keep workspace but ignore large journals
+workspace/**/journal-*.md
+!workspace/**/index.md

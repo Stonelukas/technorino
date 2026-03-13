@@ -182,6 +182,7 @@ WindowLayout WindowLayout::loadFromFile(const QString &path)
     WindowLayout layout;
 
     bool hasSetAMainWindow = false;
+    bool hasSetASidebarWindow = false;
 
     // "deserialize"
     for (const QJsonValue &windowVal : loadWindowArray(path))
@@ -192,7 +193,15 @@ WindowLayout WindowLayout::loadFromFile(const QString &path)
 
         // Load window type
         QString typeVal = windowObj.value("type").toString();
-        auto type = typeVal == "main" ? WindowType::Main : WindowType::Popup;
+        WindowType type = WindowType::Popup;
+        if (typeVal == "main")
+        {
+            type = WindowType::Main;
+        }
+        else if (typeVal == "sidebar")
+        {
+            type = WindowType::Sidebar;
+        }
 
         if (type == WindowType::Main)
         {
@@ -204,6 +213,17 @@ WindowLayout WindowLayout::loadFromFile(const QString &path)
                 type = WindowType::Popup;
             }
             hasSetAMainWindow = true;
+        }
+        else if (type == WindowType::Sidebar)
+        {
+            if (hasSetASidebarWindow)
+            {
+                qCDebug(chatterinoCommon) << "Window Layout file contains more "
+                                             "than one Sidebar window "
+                                             "- demoting to Popup type";
+                type = WindowType::Popup;
+            }
+            hasSetASidebarWindow = true;
         }
 
         window.type_ = type;

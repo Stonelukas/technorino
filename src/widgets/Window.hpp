@@ -20,7 +20,7 @@ class UpdateDialog;
 class SplitNotebook;
 class Channel;
 
-enum class WindowType { Main, Popup, Attached };
+enum class WindowType { Main, Popup, Sidebar, Attached };
 
 class Window : public BaseWindow
 {

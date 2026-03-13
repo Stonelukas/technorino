@@ -219,6 +219,22 @@ app->fonts;           // Fonts singleton
 - Persists window geometry and position
 - Handles multi-window coordination
 - IPC message routing (technorino-ipc)
+- Restores the dedicated in-process sidebar window and caches its descriptor when the sidebar is closed independently so it can be reopened without losing tabs during the same app session
+
+### Integrated Sidebar + Twitch Workspace Flow
+
+The Twitch workspace workflow now runs inside a single Technorino process with two coordinated windows:
+- **Main window** — normal notebook plus the existing `/watching` channel surface
+- **Sidebar window** — separate notebook/tab set with the title suffix ` - Sidebar`
+
+Key implementation points:
+- `WindowType::Sidebar` is a first-class window role persisted in `window-layout.json`
+- `NativeMessaging` now supports:
+  - `select <channel>` — compatibility path for main-window tab selection
+  - `follow <channel>` — update main `/watching` and focus/create the matching sidebar tab
+  - `sidebar` — ensure/show the integrated sidebar window
+- The external `dotctl twitch` workflow targets the single running Technorino instance instead of launching a second process
+- Hyprland should target the sidebar by class `com.chatterino.chatterino` plus the deterministic title suffix ` - Sidebar`
 
 **Theme:**
 - Color palette loaded from theme files

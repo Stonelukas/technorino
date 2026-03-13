@@ -87,6 +87,10 @@ Window::Window(WindowType type, QWidget *parent)
         }
 #endif
     }
+    else if (type == WindowType::Sidebar)
+    {
+        this->resize(int(420 * this->scale()), int(800 * this->scale()));
+    }
     else
     {
         auto lastPopup = getSettings()->lastPopupSize.getValue();
@@ -103,7 +107,8 @@ Window::Window(WindowType type, QWidget *parent)
                                            this->clearShortcuts();
                                            this->addShortcuts();
                                        });
-    if (type == WindowType::Main || type == WindowType::Popup)
+    if (type == WindowType::Main || type == WindowType::Popup ||
+        type == WindowType::Sidebar)
     {
         getSettings()->tabDirection.connect(
             [this](int val) {
@@ -171,11 +176,16 @@ void Window::closeEvent(QCloseEvent *)
         app->getWindows()->save();
         app->getWindows()->closeAll();
     }
-    else
+    else if (this->type_ == WindowType::Popup)
     {
         QRect rect = this->getBounds();
         QSize newSize(rect.width(), rect.height());
         getSettings()->lastPopupSize.setValue(newSize);
+    }
+    else if (this->type_ == WindowType::Sidebar)
+    {
+        app->getWindows()->cacheSidebarWindow(this);
+        app->getWindows()->save();
     }
     // Ensure selectedWindow_ is never an invalid pointer.
     // WindowManager will return the main window if no window is pointed to by
@@ -789,6 +799,11 @@ void Window::onAccountSelected()
     // update title (also append username on Linux and MacOS)
     QString windowTitle = Version::instance().fullVersion();
 
+    if (this->type_ == WindowType::Sidebar)
+    {
+        windowTitle += " - Sidebar";
+    }
+
 #if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     if (user->isAnon())
     {
@@ -806,6 +821,9 @@ void Window::onAccountSelected()
     }
 
     this->setWindowTitle(windowTitle);
+    this->setProperty("window-role", this->type_ == WindowType::Sidebar
+                                         ? "sidebar"
+                                         : "default");
 
     // update user
     if (this->userLabel_)

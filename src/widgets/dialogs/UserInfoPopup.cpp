@@ -13,10 +13,12 @@
 #include "controllers/accounts/AccountController.hpp"
 #include "controllers/commands/CommandController.hpp"
 #include "controllers/highlights/HighlightBlacklistUser.hpp"
+#include "controllers/highlights/HighlightPhrase.hpp"
 #include "controllers/hotkeys/HotkeyController.hpp"
 #include "controllers/userdata/UserDataController.hpp"
 #include "messages/Message.hpp"
 #include "messages/MessageBuilder.hpp"
+#include "providers/colors/ColorProvider.hpp"
 #include "providers/IvrApi.hpp"
 #include "providers/kick/KickAccount.hpp"
 #include "providers/kick/KickApi.hpp"
@@ -103,6 +105,22 @@ Label *addCopyableLabel(LayoutCreator<QHBoxLayout> box, const char *tooltip,
 
     return label.getElement();
 };
+
+bool hasExactUserHighlight(const QString &userName)
+{
+    const auto &vector = getSettings()->highlightedUsers.raw();
+    for (const auto &highlightedUser : vector)
+    {
+        if (!highlightedUser.isRegex() &&
+            highlightedUser.getPattern().compare(userName,
+                                                 Qt::CaseInsensitive) == 0)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 bool checkMessageUserName(const QString &userName, MessagePtr message)
 {
@@ -526,6 +544,7 @@ UserInfoPopup::UserInfoPopup(bool closeAutomatically, Split *split)
 
         user.emplace<LabelButton>("Add &notes", this)
             .assign(&this->ui_.notesAdd);
+        user.emplace<QCheckBox>("&Highlight").assign(&this->ui_.highlightUser);
         auto usercard = user.emplace<LabelButton>("&Usercard", this)
                             .assign(&this->ui_.usercardLabel);
 
@@ -955,6 +974,12 @@ void UserInfoPopup::installEvents()
             }
         });
 
+    QObject::connect(this->ui_.highlightUser, &QCheckBox::clicked,
+                     [this](bool checked) {
+                         this->ui_.highlightUser->setEnabled(false);
+                         this->setUserHighlightEnabled(checked);
+                     });
+
     // user notes
     auto openNotes = [this]() mutable {
         if (this->editUserNotesDialog_.isNull())
@@ -986,6 +1011,98 @@ void UserInfoPopup::installEvents()
             getApp()->getUserData()->userDataUpdated().connect([this]() {
                 this->updateNotes();
             }));
+}
+
+void UserInfoPopup::setUserHighlightEnabled(bool enabled)
+{
+    if (this->userName_.isEmpty())
+    {
+        this->updateHighlightButton();
+        return;
+    }
+
+    if (enabled)
+    {
+        if (!hasExactUserHighlight(this->userName_))
+        {
+            getSettings()->highlightedUsers.append(HighlightPhrase{
+                this->userName_, true, true, false, false, false, "",
+                *ColorProvider::instance().color(ColorType::SelfHighlight)});
+
+            if (this->channel_)
+            {
+                this->channel_->addSystemMessage(
+                    QString("Added %1 to highlighted users")
+                        .arg(this->userName_));
+            }
+        }
+    }
+    else
+    {
+        const auto &vector = getSettings()->highlightedUsers.raw();
+        for (int i = 0; i < static_cast<int>(vector.size()); i++)
+        {
+            const auto &highlightedUser = vector[static_cast<size_t>(i)];
+            if (!highlightedUser.isRegex() &&
+                highlightedUser.getPattern().compare(this->userName_,
+                                                     Qt::CaseInsensitive) == 0)
+            {
+                getSettings()->highlightedUsers.removeAt(i);
+                i--;
+            }
+        }
+
+        if (this->channel_)
+        {
+            this->channel_->addSystemMessage(
+                QString("Removed %1 from highlighted users")
+                    .arg(this->userName_));
+        }
+    }
+
+    this->updateHighlightButton();
+}
+
+void UserInfoPopup::updateHighlightButton()
+{
+    if (this->ui_.highlightUser == nullptr)
+    {
+        return;
+    }
+
+    QSignalBlocker blocker(this->ui_.highlightUser);
+    this->ui_.highlightUser->setText("&Highlight");
+
+    if (this->userName_.isEmpty())
+    {
+        this->ui_.highlightUser->setChecked(false);
+        this->ui_.highlightUser->setToolTip("User name is still loading");
+        this->ui_.highlightUser->setEnabled(false);
+        return;
+    }
+
+    if (hasExactUserHighlight(this->userName_))
+    {
+        this->ui_.highlightUser->setChecked(true);
+        this->ui_.highlightUser->setToolTip(
+            "User already has an exact highlight rule");
+        this->ui_.highlightUser->setEnabled(true);
+        return;
+    }
+
+    if (getSettings()->isHighlightedUser(this->userName_))
+    {
+        this->ui_.highlightUser->setChecked(true);
+        this->ui_.highlightUser->setToolTip(
+            "User is already matched by an existing highlight rule");
+        this->ui_.highlightUser->setEnabled(false);
+        return;
+    }
+
+    this->ui_.highlightUser->setChecked(false);
+    this->ui_.highlightUser->setToolTip(
+        "Highlight future messages from this user");
+    this->ui_.highlightUser->setEnabled(true);
 }
 
 void UserInfoPopup::setData(const QString &name, const ChannelPtr &channel)
@@ -1038,6 +1155,7 @@ void UserInfoPopup::setData(const QString &name,
         this->updateUserData();
     }
 
+    this->updateHighlightButton();
     this->userStateChanged_.invoke();
 
     if (!isId)
@@ -1138,6 +1256,7 @@ void UserInfoPopup::updateUserData()
         {
             this->userName_ = user.login;
             this->ui_.nameLabel->setText(user.login);
+            this->updateHighlightButton();
 
             // Ensure recent messages are shown
             this->updateLatestMessages();
@@ -1193,8 +1312,7 @@ void UserInfoPopup::updateUserData()
                 user.id,
                 [this, hack](const HelixColor &color) {
                     runInGuiThread([this, hack, color]() {
-                        if (!hack.lock() ||
-                            this->ui_.userColorLabel == nullptr)
+                        if (!hack.lock() || this->ui_.userColorLabel == nullptr)
                         {
                             return;
                         }
@@ -1212,8 +1330,7 @@ void UserInfoPopup::updateUserData()
                         }
                     });
                 },
-                [](/* failure — keep color row hidden */) {
-                });
+                [](/* failure — keep color row hidden */) {});
         }
 
         getHelix()->getChannelFollowers(
@@ -1281,6 +1398,7 @@ void UserInfoPopup::updateUserData()
         this->ui_.block->setEnabled(true);
         this->ui_.ignoreHighlights->setChecked(isIgnoringHighlights);
         this->ui_.notesAdd->setEnabled(true);
+        this->updateHighlightButton();
 
         auto type = this->underlyingChannel_->getType();
 
@@ -1337,9 +1455,8 @@ void UserInfoPopup::updateUserData()
                             QString endPart =
                                 subageInfo.endsAt.isEmpty()
                                     ? "Permanent"
-                                    : "Ends: " +
-                                          subageInfo.endsAt.left(10) + " " +
-                                          subageInfo.endsAt.mid(11, 5) +
+                                    : "Ends: " + subageInfo.endsAt.left(10) +
+                                          " " + subageInfo.endsAt.mid(11, 5) +
                                           " UTC";
                             this->ui_.endsAtLabel->setText(
                                 QString("★ %1 days to anniv. · %2")
@@ -1349,8 +1466,8 @@ void UserInfoPopup::updateUserData()
                         }
                         else if (subageInfo.isSubbed && subageInfo.isGifted)
                         {
-                            this->ui_.endsAtLabel->setText(
-                                "★ Gifted by: " + subageInfo.giftedBy);
+                            this->ui_.endsAtLabel->setText("★ Gifted by: " +
+                                                           subageInfo.giftedBy);
                             this->ui_.endsAtLabel->setVisible(true);
                         }
                         else
@@ -1395,7 +1512,8 @@ void UserInfoPopup::updateUserData()
                 }
 
                 this->ui_.rolesLabel->setText(rolesString);
-                this->ui_.rolesLabel->setVisible(!rolesString.trimmed().isEmpty());
+                this->ui_.rolesLabel->setVisible(
+                    !rolesString.trimmed().isEmpty());
 
                 // F4: ban reason
                 if (getSettings()->showBannedReason &&
@@ -1506,12 +1624,14 @@ void UserInfoPopup::updateUserData()
     this->ui_.block->setEnabled(false);
     this->ui_.ignoreHighlights->setEnabled(false);
     this->ui_.notesAdd->setEnabled(false);
+    this->ui_.highlightUser->setEnabled(false);
 
     bool isMyself =
         getApp()->getAccounts()->twitch.getCurrent()->getUserName().compare(
             this->userName_, Qt::CaseInsensitive) == 0;
     this->ui_.block->setVisible(!isMyself);
     this->ui_.ignoreHighlights->setVisible(!isMyself);
+    this->ui_.highlightUser->setVisible(!isMyself);
 }
 
 void UserInfoPopup::loadAvatar(const QString &userID, const QString &pictureURL,
@@ -1736,6 +1856,7 @@ void UserInfoPopup::updateKickUserData()
             self->userName_ = channel.user.username;
             self->kickUserSlug_ = channel.slug;
             self->ui_.nameLabel->setText(channel.user.username);
+            self->updateHighlightButton();
 
             // Ensure recent messages are shown
             self->updateLatestMessages();
@@ -1801,6 +1922,7 @@ void UserInfoPopup::updateKickUserData()
         self->ui_.block->setEnabled(true);
         self->ui_.ignoreHighlights->setChecked(isIgnoringHighlights);
         self->ui_.notesAdd->setEnabled(true);
+        self->updateHighlightButton();
     };
 
     // FIXME: this doesn't support opening by user ID
@@ -1855,10 +1977,12 @@ void UserInfoPopup::updateKickUserData()
     this->ui_.block->setEnabled(false);
     this->ui_.ignoreHighlights->setEnabled(false);
     this->ui_.notesAdd->setEnabled(false);
+    this->ui_.highlightUser->setEnabled(false);
 
     bool isMyself = false;  // FIXME: kick account
     this->ui_.block->setVisible(!isMyself);
     this->ui_.ignoreHighlights->setVisible(!isMyself);
+    this->ui_.highlightUser->setVisible(!isMyself);
 }
 
 void UserInfoPopup::onKickProfilePictureClick(Qt::MouseButton button)

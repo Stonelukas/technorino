@@ -306,6 +306,54 @@ Window &WindowManager::getMainWindow()
     return *this->mainWindow_;
 }
 
+Window *WindowManager::getSidebarWindow() const
+{
+    assertInGuiThread();
+    return this->sidebarWindow_;
+}
+
+Window &WindowManager::getOrCreateSidebarWindow(bool show)
+{
+    assertInGuiThread();
+
+    if (this->sidebarWindow_ != nullptr)
+    {
+        if (show)
+        {
+            this->sidebarWindow_->show();
+        }
+        return *this->sidebarWindow_;
+    }
+
+    this->sidebarWindow_ = &this->createWindow(WindowType::Sidebar, false);
+
+    if (this->cachedSidebarWindow_)
+    {
+        this->applyWindowDescriptor(*this->sidebarWindow_,
+                                    *this->cachedSidebarWindow_);
+    }
+    else
+    {
+        const auto layout = this->loadWindowLayoutFromFile();
+        const auto it =
+            std::find_if(layout.windows_.begin(), layout.windows_.end(),
+                         [](const auto &windowData) {
+                             return windowData.type_ == WindowType::Sidebar;
+                         });
+        if (it != layout.windows_.end())
+        {
+            this->applyWindowDescriptor(*this->sidebarWindow_, *it);
+        }
+    }
+
+    if (show)
+    {
+        this->sidebarWindow_->show();
+    }
+
+    return *this->sidebarWindow_;
+}
+
 Window *WindowManager::getLastSelectedWindow() const
 {
     assertInGuiThread();
@@ -362,6 +410,11 @@ Window &WindowManager::createWindow(WindowType type, bool show, QWidget *parent)
         window->setAttribute(Qt::WA_DeleteOnClose);
 
         QObject::connect(window, &QWidget::destroyed, this, [this, window] {
+            if (this->sidebarWindow_ == window)
+            {
+                this->sidebarWindow_ = nullptr;
+            }
+
             for (auto it = this->windows_.begin(); it != this->windows_.end();
                  it++)
             {
@@ -463,6 +516,50 @@ void WindowManager::initialize()
     }
 }
 
+WindowDescriptor WindowManager::buildWindowDescriptor(Window *window) const
+{
+    WindowDescriptor descriptor;
+    descriptor.type_ = window->getType();
+
+    if (window->isMaximized())
+    {
+        descriptor.state_ = WindowDescriptor::State::Maximized;
+    }
+    else if (window->isMinimized())
+    {
+        descriptor.state_ = WindowDescriptor::State::Minimized;
+    }
+
+    descriptor.geometry_ = window->getBounds();
+
+    for (int tabIndex = 0; tabIndex < window->getNotebook().getPageCount();
+         tabIndex++)
+    {
+        auto *tab = dynamic_cast<SplitContainer *>(
+            window->getNotebook().getPageAt(tabIndex));
+        assert(tab != nullptr);
+
+        QJsonObject tabObj;
+        bool isSelected = window->getNotebook().getSelectedPage() == tab;
+        WindowManager::encodeTab(tab, isSelected, tabObj);
+        descriptor.tabs_.push_back(TabDescriptor::loadFromJSON(tabObj));
+    }
+
+    return descriptor;
+}
+
+void WindowManager::cacheSidebarWindow(Window *window)
+{
+    assertInGuiThread();
+
+    if (window == nullptr || window->getType() != WindowType::Sidebar)
+    {
+        return;
+    }
+
+    this->cachedSidebarWindow_ = this->buildWindowDescriptor(window);
+}
+
 void WindowManager::save()
 {
     if (this->appArgs.dontSaveSettings)
@@ -482,41 +579,40 @@ void WindowManager::save()
 
     // "serialize"
     QJsonArray windowArr;
-    for (Window *window : this->windows_)
-    {
+    auto appendWindow = [this, &windowArr](const WindowDescriptor &descriptor) {
         QJsonObject windowObj;
 
-        // window type
-        switch (window->getType())
+        switch (descriptor.type_)
         {
             case WindowType::Main:
                 windowObj.insert("type", "main");
                 break;
-
             case WindowType::Popup:
                 windowObj.insert("type", "popup");
                 break;
-
-            case WindowType::Attached:;
+            case WindowType::Sidebar:
+                windowObj.insert("type", "sidebar");
+                break;
+            case WindowType::Attached:
+                break;
         }
 
-        if (window->isMaximized())
+        switch (descriptor.state_)
         {
-            windowObj.insert("state", "maximized");
+            case WindowDescriptor::State::Maximized:
+                windowObj.insert("state", "maximized");
+                break;
+            case WindowDescriptor::State::Minimized:
+                windowObj.insert("state", "minimized");
+                break;
+            case WindowDescriptor::State::None:
+                break;
         }
-        else if (window->isMinimized())
-        {
-            windowObj.insert("state", "minimized");
-        }
 
-        // window geometry
-        auto rect = window->getBounds();
-
-        windowObj.insert("x", rect.x());
-        windowObj.insert("y", rect.y());
-        windowObj.insert("width", rect.width());
-        windowObj.insert("height", rect.height());
-
+        windowObj.insert("x", descriptor.geometry_.x());
+        windowObj.insert("y", descriptor.geometry_.y());
+        windowObj.insert("width", descriptor.geometry_.width());
+        windowObj.insert("height", descriptor.geometry_.height());
         windowObj["emotePopup"] = QJsonObject{
             {"x", this->emotePopupBounds_.x()},
             {"y", this->emotePopupBounds_.y()},
@@ -524,24 +620,113 @@ void WindowManager::save()
             {"height", this->emotePopupBounds_.height()},
         };
 
-        // window tabs
         QJsonArray tabsArr;
+        std::function<void(const NodeDescriptor &, QJsonObject &)>
+            encodeDescriptorNode;
+        encodeDescriptorNode = [&encodeDescriptorNode](
+                                   const NodeDescriptor &node,
+                                   QJsonObject &obj) {
+            if (const auto *split = std::get_if<SplitNodeDescriptor>(&node))
+            {
+                obj.insert("type", "split");
+                obj.insert("moderationMode", split->moderationMode_);
+                obj.insert("flexh", split->flexH_);
+                obj.insert("flexv", split->flexV_);
 
-        for (int tabIndex = 0; tabIndex < window->getNotebook().getPageCount();
-             tabIndex++)
+                QJsonObject data;
+                data.insert("type", split->type_);
+                if (!split->channelName_.isEmpty())
+                {
+                    data.insert("name", split->channelName_);
+                }
+                if (split->type_ == "kick")
+                {
+                    data.insert("roomID",
+                                static_cast<qint64>(split->kickRoomID));
+                    data.insert("userID",
+                                static_cast<qint64>(split->kickUserID));
+                    data.insert("channelID",
+                                static_cast<qint64>(split->kickChannelID));
+                }
+                obj.insert("data", data);
+
+                QJsonArray filters;
+                for (const auto &filter : split->filters_)
+                {
+                    filters.append(filter.toString(QUuid::WithoutBraces));
+                }
+                obj.insert("filters", filters);
+                if (split->spellCheckOverride)
+                {
+                    obj.insert("checkSpelling", *split->spellCheckOverride);
+                }
+                return;
+            }
+
+            const auto *container = std::get_if<ContainerNodeDescriptor>(&node);
+            if (!container)
+            {
+                return;
+            }
+            obj.insert("type",
+                       container->vertical_ ? "vertical" : "horizontal");
+            obj.insert("flexh", container->flexH_);
+            obj.insert("flexv", container->flexV_);
+
+            QJsonArray items;
+            for (const auto &item : container->items_)
+            {
+                QJsonObject itemObj;
+                encodeDescriptorNode(item, itemObj);
+                items.append(itemObj);
+            }
+            obj.insert("items", items);
+        };
+
+        for (const auto &tab : descriptor.tabs_)
         {
             QJsonObject tabObj;
-            SplitContainer *tab = dynamic_cast<SplitContainer *>(
-                window->getNotebook().getPageAt(tabIndex));
-            assert(tab != nullptr);
-
-            bool isSelected = window->getNotebook().getSelectedPage() == tab;
-            WindowManager::encodeTab(tab, isSelected, tabObj);
+            if (!tab.customTitle_.isEmpty())
+            {
+                tabObj.insert("title", tab.customTitle_);
+            }
+            if (tab.tabColor_.isValid())
+            {
+                tabObj.insert("tabColor", tab.tabColor_.name());
+            }
+            if (tab.selected_)
+            {
+                tabObj.insert("selected", true);
+            }
+            tabObj.insert("highlightsEnabled", tab.highlightsEnabled_);
+            if (tab.rootNode_)
+            {
+                QJsonObject splits;
+                encodeDescriptorNode(*tab.rootNode_, splits);
+                tabObj.insert("splits2", splits);
+            }
             tabsArr.append(tabObj);
         }
 
         windowObj.insert("tabs", tabsArr);
         windowArr.append(windowObj);
+    };
+
+    bool hasLiveSidebar = false;
+    for (Window *window : this->windows_)
+    {
+        const auto descriptor = this->buildWindowDescriptor(window);
+        if (descriptor.type_ == WindowType::Sidebar)
+        {
+            hasLiveSidebar = true;
+            this->cachedSidebarWindow_ = descriptor;
+        }
+        appendWindow(descriptor);
+    }
+
+    if (!hasLiveSidebar && this->cachedSidebarWindow_)
+    {
+        appendWindow(*this->cachedSidebarWindow_);
     }
 
     QJsonObject obj;
@@ -867,6 +1052,90 @@ WindowLayout WindowManager::loadWindowLayoutFromFile() const
     return WindowLayout::loadFromFile(this->windowLayoutFilePath);
 }
 
+void WindowManager::applyWindowDescriptor(Window &window,
+                                          const WindowDescriptor &windowData)
+{
+    // get geometry
+    {
+        auto screens = QApplication::screens();
+        bool outOfBounds =
+            !qEnvironmentVariableIsSet("I3SOCK") &&
+            std::none_of(screens.begin(), screens.end(), [&](QScreen *screen) {
+                return screen->availableGeometry().intersects(
+                    windowData.geometry_);
+            });
+
+        auto &&should = shouldMoveOutOfBoundsWindow();
+        if (outOfBounds && !should)
+        {
+            should =
+                QMessageBox(QMessageBox::Icon::Warning, "Windows out of bounds",
+                            "Some windows were detected out of bounds. "
+                            "Should they be moved into bounds?",
+                            QMessageBox::Yes | QMessageBox::No)
+                    .exec() == QMessageBox::Yes;
+        }
+
+        if ((!outOfBounds || !should.value()) &&
+            windowData.geometry_.x() != -1 && windowData.geometry_.y() != -1 &&
+            windowData.geometry_.width() != -1 &&
+            windowData.geometry_.height() != -1)
+        {
+            window.setInitialBounds(
+                {
+                    windowData.geometry_.x(),
+                    windowData.geometry_.y(),
+                    windowData.geometry_.width(),
+                    windowData.geometry_.height(),
+                },
+                widgets::BoundsChecking::Off);
+        }
+    }
+
+    for (const auto &tab : windowData.tabs_)
+    {
+        SplitContainer *page = window.getNotebook().addPage(false);
+
+        if (!tab.customTitle_.isEmpty())
+        {
+            page->getTab()->setCustomTitle(tab.customTitle_);
+        }
+
+        if (tab.tabColor_.isValid())
+        {
+            page->getTab()->setCustomTabColor(tab.tabColor_);
+        }
+
+        if (tab.selected_)
+        {
+            window.getNotebook().select(page);
+        }
+
+        page->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
+
+        if (tab.rootNode_)
+        {
+            page->applyFromDescriptor(*tab.rootNode_);
+        }
+    }
+
+    switch (windowData.state_)
+    {
+        case WindowDescriptor::State::Minimized: {
+            window.setWindowState(Qt::WindowMinimized);
+        }
+        break;
+
+        case WindowDescriptor::State::Maximized: {
+            window.setWindowState(Qt::WindowMaximized);
+        }
+        break;
+
+        case WindowDescriptor::State::None:
+            break;
+    }
+}
+
 void WindowManager::applyWindowLayout(const WindowLayout &layout)
 {
     if (this->appArgs.dontLoadMainWindow)
@@ -889,101 +1158,15 @@ void WindowManager::applyWindowLayout(const WindowLayout &layout)
 
             this->mainWindow_ = &window;
         }
-
-        // get geometry
+        else if (type == WindowType::Sidebar)
         {
-            // out of bounds windows
-            auto screens = QApplication::screens();
-            bool outOfBounds =
-                !qEnvironmentVariableIsSet("I3SOCK") &&
-                std::none_of(screens.begin(), screens.end(),
-                             [&](QScreen *screen) {
-                                 return screen->availableGeometry().intersects(
-                                     windowData.geometry_);
-                             });
+            assert(this->sidebarWindow_ == nullptr);
 
-            // ask if move into bounds
-            auto &&should = shouldMoveOutOfBoundsWindow();
-            if (outOfBounds && !should)
-            {
-                should =
-                    QMessageBox(QMessageBox::Icon::Warning,
-                                "Windows out of bounds",
-                                "Some windows were detected out of bounds. "
-                                "Should they be moved into bounds?",
-                                QMessageBox::Yes | QMessageBox::No)
-                        .exec() == QMessageBox::Yes;
-            }
-
-            if ((!outOfBounds || !should.value()) &&
-                windowData.geometry_.x() != -1 &&
-                windowData.geometry_.y() != -1 &&
-                windowData.geometry_.width() != -1 &&
-                windowData.geometry_.height() != -1)
-            {
-                // Have to offset x by one because qt moves the window 1px too
-                // far to the left:w
-
-                window.setInitialBounds(
-                    {
-                        windowData.geometry_.x(),
-                        windowData.geometry_.y(),
-                        windowData.geometry_.width(),
-                        windowData.geometry_.height(),
-                    },
-                    widgets::BoundsChecking::Off);
-            }
+            this->sidebarWindow_ = &window;
         }
 
-        // open tabs
-        for (const auto &tab : windowData.tabs_)
-        {
-            SplitContainer *page = window.getNotebook().addPage(false);
-
-            // set custom title
-            if (!tab.customTitle_.isEmpty())
-            {
-                page->getTab()->setCustomTitle(tab.customTitle_);
-            }
-
-            // set custom tab color
-            if (tab.tabColor_.isValid())
-            {
-                page->getTab()->setCustomTabColor(tab.tabColor_);
-            }
-
-            // selected
-            if (tab.selected_)
-            {
-                window.getNotebook().select(page);
-            }
-
-            // highlighting on new messages
-            page->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
-
-            if (tab.rootNode_)
-            {
-                page->applyFromDescriptor(*tab.rootNode_);
-            }
-        }
+        this->applyWindowDescriptor(window, windowData);
         window.show();
-
-        // Set window state
-        switch (windowData.state_)
-        {
-            case WindowDescriptor::State::Minimized: {
-                window.setWindowState(Qt::WindowMinimized);
-            }
-            break;
-
-            case WindowDescriptor::State::Maximized: {
-                window.setWindowState(Qt::WindowMaximized);
-            }
-            break;
-
-            case WindowDescriptor::State::None:
-                break;
-        }
     }
 }
 

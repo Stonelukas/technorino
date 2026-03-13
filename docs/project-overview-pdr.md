@@ -20,13 +20,23 @@ The fork maintains strict **quality standards** (no experimental features), **cl
 1. **Integrate Best-of-Breed Features** — Carefully ported from leafyrino, dankerino, and chatterino7
 2. **Maintain Upstream Compatibility** — Stay synchronized with Chatterino7 security patches and architecture
 3. **Support Moderation & Creator Tools** — Highlight filters, low-trust commands, bridge impersonation testing
-4. **Enable Tab & Instance Control** — IPC infrastructure for scripting and external automation
+4. **Enable Tab & Instance Control** — IPC infrastructure for scripting and external automation, including integrated multi-window workflows
 5. **Preserve Code Quality** — Clean, reviewable, well-documented architecture
 
 ### Secondary Goals
 6. **Enable Portability** — Features should be mergeable upstream or to other forks if requested
 7. **Minimize Technical Debt** — Avoid shortcuts; prefer proper architecture over quick fixes
 8. **Support Community Feedback** — Tier 3 candidates driven by user demand signals
+
+## Current Integration Notes
+
+### Integrated Sidebar Workflow
+- The Twitch workspace no longer depends on a second Technorino process for the sidebar.
+- A dedicated in-process sidebar window is now part of the product architecture.
+- The sidebar keeps its own tab set and can be reopened in the same running app session without discarding its saved tabs.
+- Browser-driven stream focus updates use `technorino-ipc follow <channel>` to update the main `/watching` surface and the sidebar together.
+- `technorino-ipc sidebar` ensures/shows the integrated sidebar window for external automation.
+- Hyprland integration relies on the normal class `com.chatterino.chatterino` plus the deterministic title suffix ` - Sidebar`.
 
 ## Non-Goals
 

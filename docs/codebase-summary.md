@@ -165,9 +165,15 @@ technorino/
 - `Application.cpp/hpp` — Main app instance (implicit, via `getApp()`)
 
 **Window & Theme:**
-- `WindowManager.cpp/hpp` — Multi-window tracking, IPC integration
+- `WindowManager.cpp/hpp` — Multi-window tracking, IPC integration, sidebar descriptor caching/restoration
 - `Theme.cpp/hpp` — Color scheme loading, dynamic theme switching
 - `Fonts.cpp/hpp` — Font caching, font size management
+
+**Integrated Sidebar Notes:**
+- `Window.cpp/hpp` now includes a dedicated `WindowType::Sidebar` role and a deterministic ` - Sidebar` title suffix
+- `WindowDescriptors.cpp/hpp` persists sidebar windows in `window-layout.json`
+- `NativeMessaging.cpp/hpp` routes browser-follow events to both main `/watching` and the sidebar notebook
+- `tools/ipc-sender/main.cpp` now supports `select`, `follow`, and `sidebar`
 
 **Notifications & Updates:**
 - `Toasts.cpp/hpp` — Toast notification queue (pinned message toast)

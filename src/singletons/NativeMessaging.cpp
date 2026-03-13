@@ -5,6 +5,7 @@
 #include "singletons/NativeMessaging.hpp"
 
 #include "Application.hpp"
+#include "common/Channel.hpp"
 #include "common/Literals.hpp"
 #include "common/Modes.hpp"
 #include "common/QLogging.hpp"
@@ -12,8 +13,13 @@
 #include "providers/twitch/TwitchIrcServer.hpp"
 #include "singletons/Paths.hpp"
 #include "singletons/Settings.hpp"
+#include "singletons/WindowManager.hpp"
 #include "util/IpcQueue.hpp"
 #include "util/PostToThread.hpp"
+#include "widgets/Notebook.hpp"
+#include "widgets/splits/Split.hpp"
+#include "widgets/splits/SplitContainer.hpp"
+#include "widgets/Window.hpp"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -25,13 +31,6 @@
 #include <QSettings>
 #include <QStringBuilder>
 
-#include "common/Channel.hpp"
-#include "singletons/WindowManager.hpp"
-#include "widgets/Notebook.hpp"
-#include "widgets/Window.hpp"
-#include "widgets/splits/Split.hpp"
-#include "widgets/splits/SplitContainer.hpp"
-
 #ifdef Q_OS_WIN
 #    include "widgets/AttachedWindow.hpp"
 #endif
@@ -41,6 +40,56 @@ namespace {
 using namespace chatterino::nm::detail;
 using namespace chatterino;
 using namespace chatterino::literals;
+
+void activateOrAddChannelInNotebook(SplitNotebook &nb, const QString &name,
+                                    const ChannelPtr &channel)
+{
+    for (int i = 0; i < nb.getPageCount(); i++)
+    {
+        auto *sc = dynamic_cast<SplitContainer *>(nb.getPageAt(i));
+        if (!sc)
+        {
+            continue;
+        }
+        for (auto *split : sc->getSplits())
+        {
+            if (split->getChannel()->getName().compare(
+                    name, Qt::CaseInsensitive) == 0)
+            {
+                nb.select(sc);
+                return;
+            }
+        }
+    }
+
+    auto *page = nb.addPage(true);
+    if (page)
+    {
+        auto *split = page->appendNewSplit(false);
+        if (split)
+        {
+            split->setChannel(IndirectChannel(channel, Channel::Type::Twitch));
+        }
+    }
+}
+
+void updateWatchingChannel(const QString &name)
+{
+    if (name.isEmpty())
+    {
+        return;
+    }
+
+    auto channel = getApp()->getTwitch()->getOrAddChannel(name);
+    if (getApp()->getTwitch()->getWatchingChannel().get() != channel)
+    {
+        getApp()->getTwitch()->setWatchingChannel(channel);
+    }
+}
+
+}  // namespace
+
+namespace chatterino::nm::detail {
 
 const QString EXTENSION_ID = u"glknmaideaikkmemifbfkhnomoknepka"_s;
 constexpr const size_t MESSAGE_SIZE = 1024;
@@ -100,7 +149,7 @@ void registerNmManifest([[maybe_unused]] const Paths &paths,
 #endif
 }
 
-}  // namespace
+}  // namespace chatterino::nm::detail
 
 namespace chatterino::nm::detail {
 
@@ -310,6 +359,16 @@ void NativeMessagingServer::ReceiverThread::handleMessage(
         this->handleSelect(root);
         return;
     }
+    if (action == "follow")
+    {
+        this->handleFollow(root);
+        return;
+    }
+    if (action == "sidebar")
+    {
+        this->handleSidebar(root);
+        return;
+    }
     if (action == "detach")
     {
         this->handleDetach(root);
@@ -365,43 +424,8 @@ void NativeMessagingServer::ReceiverThread::handleSelect(
         if (!name.isEmpty())
         {
             auto channel = getApp()->getTwitch()->getOrAddChannel(name);
-            if (getApp()->getTwitch()->getWatchingChannel().get() != channel)
-            {
-                getApp()->getTwitch()->setWatchingChannel(channel);
-            }
-
-            // Tab switching: find existing tab or create new one
             auto &nb = getApp()->getWindows()->getMainWindow().getNotebook();
-            for (int i = 0; i < nb.getPageCount(); i++)
-            {
-                auto *sc =
-                    dynamic_cast<SplitContainer *>(nb.getPageAt(i));
-                if (!sc)
-                {
-                    continue;
-                }
-                for (auto *split : sc->getSplits())
-                {
-                    if (split->getChannel()->getName().compare(
-                            name, Qt::CaseInsensitive) == 0)
-                    {
-                        nb.select(sc);
-                        return;
-                    }
-                }
-            }
-
-            // Channel not found — create new tab
-            auto *page = nb.addPage(true);
-            if (page)
-            {
-                auto *split = page->appendNewSplit(false);
-                if (split)
-                {
-                    split->setChannel(
-                        IndirectChannel(channel, Channel::Type::Twitch));
-                }
-            }
+            activateOrAddChannelInNotebook(nb, name, channel);
         }
 
         if (attach || attachFullscreen)
@@ -415,6 +439,52 @@ void NativeMessagingServer::ReceiverThread::handleSelect(
             }
 #endif
         }
+    });
+}
+
+void NativeMessagingServer::ReceiverThread::handleFollow(
+    const QJsonObject &root)
+{
+    QString type = root["type"_L1].toString();
+    QString name = root["name"_L1].toString();
+
+    if (type != u"twitch"_s)
+    {
+        qCDebug(chatterinoNativeMessage) << "NM unknown channel type";
+        return;
+    }
+
+    postToThread([name] {
+        if (name.isEmpty())
+        {
+            return;
+        }
+
+        auto channel = getApp()->getTwitch()->getOrAddChannel(name);
+        updateWatchingChannel(name);
+
+        auto &sidebarWindow =
+            getApp()->getWindows()->getOrCreateSidebarWindow();
+        auto &sidebarNotebook = sidebarWindow.getNotebook();
+        activateOrAddChannelInNotebook(sidebarNotebook, name, channel);
+        getApp()->getWindows()->queueSave();
+    });
+}
+
+void NativeMessagingServer::ReceiverThread::handleSidebar(
+    const QJsonObject & /*root*/)
+{
+    postToThread([] {
+        auto &sidebarWindow =
+            getApp()->getWindows()->getOrCreateSidebarWindow();
+        if (sidebarWindow.getNotebook().getPageCount() == 0)
+        {
+            sidebarWindow.getNotebook().addPage(true);
+        }
+        sidebarWindow.show();
+        sidebarWindow.raise();
+        sidebarWindow.activateWindow();
+        getApp()->getWindows()->queueSave();
     });
 }
 

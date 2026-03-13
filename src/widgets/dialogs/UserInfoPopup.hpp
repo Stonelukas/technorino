@@ -68,6 +68,8 @@ private:
     void updateUserData();
     void updateLatestMessages();
     void updateNotes();
+    void setUserHighlightEnabled(bool enabled);
+    void updateHighlightButton();
 
     void loadAvatar(const QString &userID, const QString &pictureURL,
                     bool isKick);
@@ -147,6 +149,7 @@ private:
         QCheckBox *ignoreHighlights = nullptr;
         MarkdownLabel *notesPreview = nullptr;
         LabelButton *notesAdd = nullptr;
+        QCheckBox *highlightUser = nullptr;
 
         Label *noMessagesLabel = nullptr;
         ChannelView *latestMessages = nullptr;

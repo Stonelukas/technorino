@@ -5,6 +5,7 @@
 #pragma once
 
 #include "common/FlagsEnum.hpp"
+#include "common/WindowDescriptors.hpp"
 #include "util/SignalListener.hpp"
 #include "widgets/splits/SplitContainer.hpp"
 
@@ -89,6 +90,8 @@ public:
     void repaintGifEmotes();
 
     Window &getMainWindow();
+    Window *getSidebarWindow() const;
+    Window &getOrCreateSidebarWindow(bool show = true);
 
     // Returns a pointer to the last selected window.
     // Edge cases:
@@ -168,6 +171,10 @@ private:
 
     // Apply a window layout for this window manager.
     void applyWindowLayout(const WindowLayout &layout);
+    void applyWindowDescriptor(Window &window,
+                               const WindowDescriptor &windowData);
+    WindowDescriptor buildWindowDescriptor(Window *window) const;
+    void cacheSidebarWindow(Window *window);
 
     // Contains the full path to the window layout file, e.g. /home/pajlada/.local/share/Chatterino/Settings/window-layout.json
     const QString windowLayoutFilePath;
@@ -182,7 +189,9 @@ private:
 
     std::unique_ptr<FramelessEmbedWindow> framelessEmbedWindow_;
     Window *mainWindow_{};
+    Window *sidebarWindow_{};
     Window *selectedWindow_{};
+    std::optional<WindowDescriptor> cachedSidebarWindow_;
 
     MessageElementFlags wordFlags_{};
 
