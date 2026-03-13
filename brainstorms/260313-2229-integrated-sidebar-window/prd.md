@@ -45,10 +45,10 @@ Turn the current separate sidebar Technorino instance into a sidebar-like window
 - [x] Main and sidebar views share settings.
 - [x] Sidebar maintains its own tabs, including reopen-in-session restore after closing only the sidebar.
 - [x] Existing IPC/browser workflow still targets the running app via `technorino-ipc`.
-- [ ] A highlight in the sidebar is reflected in the main window's mentions experience.
-- [~] Focus changes in `zen-twitch` can drive a watching-like Technorino workflow without requiring the browser extension.
-- [~] On `zen-twitch` focus change, the sidebar focuses an existing matching tab or creates a new one.
-- [~] On `zen-twitch` focus change, the main window updates the existing `/watching` channel/tab instead of opening/focusing a normal channel tab.
+- [x] A highlight in the sidebar is reflected in the main window's mentions experience.
+- [x] Focus changes in `zen-twitch` can drive a watching-like Technorino workflow without requiring the browser extension.
+- [x] On `zen-twitch` focus change, the sidebar focuses an existing matching tab or creates a new one.
+- [x] On `zen-twitch` focus change, the main window updates the existing `/watching` channel/tab instead of opening/focusing a normal channel tab.
 - [x] The integrated sidebar window can be targeted reliably by Hyprland rules.
 
 ## Out of Scope (explicit)

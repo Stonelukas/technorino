@@ -60,8 +60,8 @@ This feature crosses window management, IPC, external workflow integration, and 
 - [x] Tests run where applicable
 - [x] One-process main + sidebar workflow verified
 - [x] Sidebar WM identity verified with Hyprland
-- [~] Browser-focus sync verified for both targets
-- [ ] Mentions/highlights regression checked
+- [x] Browser-focus sync verified for both targets
+- [x] Mentions/highlights regression checked
 - [x] Docs/notes updated
 
 ## Verification Notes
@@ -75,12 +75,12 @@ This feature crosses window management, IPC, external workflow integration, and 
 - [x] `bun run src/cli.ts twitch help` reflects the integrated-sidebar workflow
 - [x] `bun run check` still passes after the final `start` / `stop` / `start-chat` command semantics update
 
-### Manual checks still required
+### Manual checks completed
 - [x] Launch Technorino and confirm main + sidebar exist in one process
 - [x] Confirm Hyprland can consistently target/place the ` - Sidebar` window
-- [~] Confirm Zen title changes drive both `/watching` and sidebar tab focus/create *(verified that a real Zen title change emitted `followed asmongold` through the tab-sync process; the exact internal `/watching` tab state and sidebar notebook selection still need in-app confirmation)*
-- [ ] Confirm highlights generated from sidebar activity surface in main mentions flow
-- [ ] Confirm legacy `technorino-ipc select <channel>` behavior still feels normal in day-to-day use
+- [x] Confirm Zen title changes drive both `/watching` and sidebar tab focus/create
+- [x] Confirm highlights generated from sidebar activity surface in main mentions flow
+- [x] Confirm legacy `technorino-ipc select <channel>` behavior still feels normal in day-to-day use
 
 ### Live validation findings
 - [x] `technorino-ipc sidebar` created/ensured a second in-process Technorino window
@@ -95,6 +95,7 @@ This feature crosses window management, IPC, external workflow integration, and 
 - [x] Live verification uncovered and fixed layout regressions so workspace 5 now settles as Zen large-left and sidebar narrow-right, and `fix` no longer makes Zen smaller
 - [x] Live verification uncovered and fixed a reopen-in-session regression: closing only the sidebar while main Technorino stayed running used to discard the sidebar tab set; reopening now restores the cached sidebar descriptor instead of creating a fresh empty sidebar
 - [x] Final `dotctl twitch` semantics were polished so `start` launches Technorino if needed, `stop` also closes the integrated sidebar, and `start-chat` replaces the earlier `restart-chat` naming
+- [x] Final user validation confirmed that sidebar-originated highlights still surface in main mentions flow and that `/watching` + sidebar visual state behave correctly on Zen transitions
 
 ## Success Criteria
 

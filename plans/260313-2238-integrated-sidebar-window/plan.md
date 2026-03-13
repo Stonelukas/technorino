@@ -72,8 +72,8 @@ Introduce a dedicated sidebar window role in the existing multi-window architect
 - [x] Main and sidebar share settings changes immediately
 - [x] Sidebar keeps an independent tab list from the main window, including reopen-in-session restore
 - [x] Hyprland can target the sidebar window reliably via stable identity
-- [~] Browser focus change in `zen-twitch` emits the new `follow` path and updates the integrated workflow *(real `followed ...` events verified; exact in-app `/watching` + sidebar visual state still needs final eyeballing)*
-- [ ] Highlighted messages seen in sidebar still surface in main mentions flow
+- [x] Browser focus change in `zen-twitch` updates the integrated workflow, including `/watching` and sidebar visual state
+- [x] Highlighted messages seen in sidebar still surface in main mentions flow
 - [x] Existing non-sidebar window behavior is not regressed in the validated Twitch workflow
 
 ## Testing Strategy
