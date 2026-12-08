@@ -9,6 +9,8 @@
 #include "messages/Emote.hpp"
 #include "messages/Image.hpp"
 
+using namespace Qt::StringLiterals;
+
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -68,7 +70,7 @@ void ChatterinoBadges::loadChatterinoBadges()
                                 baseSize * 4),
                         },
                     .tooltip = Tooltip{tooltip},
-                    .homePage = Url{},
+                    .homePage = Url{u"https://chatterino.com/"_s},
                 };
 
                 this->emotes.push_back(

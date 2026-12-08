@@ -11,6 +11,8 @@
 #include "messages/Image.hpp"
 #include "providers/ffz/FfzUtil.hpp"
 
+using namespace Qt::StringLiterals;
+
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -87,7 +89,8 @@ void FfzBadges::load()
                                 parseFfzUrl(jsonUrls.value("4").toString()),
                                 0.25, baseSize * 4)},
                     .tooltip = Tooltip{jsonBadge.value("title").toString()},
-                    .homePage = Url{},
+                    .homePage =
+                        Url{u"https://www.frankerfacez.com/"_s},
                 };
 
                 int badgeID = jsonBadge.value("id").toInt();

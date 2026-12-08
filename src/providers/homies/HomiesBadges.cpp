@@ -10,6 +10,8 @@
 #include "messages/Emote.hpp"
 #include "messages/Image.hpp"
 
+using namespace Qt::StringLiterals;
+
 #include <QJsonArray>
 #include <QJsonObject>
 
@@ -69,7 +71,7 @@ EmotePtr makeHomiesBadgeEmote(const QString &image1, const QString &image2,
                 Image::fromUrl({image3}, 0.25, baseSize * 4),
             },
         .tooltip = Tooltip{tooltip},
-        .homePage = Url{},
+        .homePage = Url{u"https://chatterinohomies.com/"_s},
     });
 }
 

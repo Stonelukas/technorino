@@ -9,6 +9,8 @@
 #include "providers/seventv/SeventvEmotes.hpp"
 #include "singletons/Settings.hpp"
 
+using namespace Qt::StringLiterals;
+
 namespace chatterino {
 
 QString SeventvBadges::idForBadge(const QJsonObject &badgeJson) const
@@ -26,7 +28,7 @@ EmotePtr SeventvBadges::createBadge(const QString &id,
         .images = SeventvEmotes::createImageSet(
             badgeJson, !getSettings()->animateSevenTVBadges),
         .tooltip = Tooltip{badgeJson["tooltip"].toString()},
-        .homePage = Url{},
+        .homePage = Url{u"https://7tv.app/"_s},
         .id = EmoteId{id},
     };
 
