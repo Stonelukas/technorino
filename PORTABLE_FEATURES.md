@@ -51,8 +51,8 @@ Legend: `[x]` = already in technorino, `[ ]` = missing, `[~]` = partially presen
 | L16 | Sort Tabs Alphabetically | Leafyrino | `[ ]` Missing | Low |
 | L17 | Markdown in User Notes | Leafyrino | `[ ]` Missing | Medium |
 | L18 | Close Multiple Visible Tabs | Leafyrino | `[ ]` Missing | Low |
-| L19 | Badges Link to Homepage in Context Menu | Leafyrino | `[ ]` Missing | Low |
-| L20 | Emoji Viewer Categories | Leafyrino | `[ ]` Missing | Medium |
+| L19 | Badges Link to Homepage in Context Menu | Leafyrino | `[x]` Done | Low |
+| L20 | Emoji Viewer Categories | Leafyrino | `[x]` Done | Medium |
 | L21 | /monitor, /restrict Mod Commands | Leafyrino | `[ ]` Missing | Low |
 | L22 | /prediction, /poll Broadcaster Commands | Leafyrino | `[ ]` Missing | Medium |
 | L23 | Enhanced /clip Command | Leafyrino | `[ ]` Missing | Low |

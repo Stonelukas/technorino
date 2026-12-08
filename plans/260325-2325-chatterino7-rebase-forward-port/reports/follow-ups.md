@@ -10,18 +10,19 @@ Still missing as a first-class settings surface. This likely aggregates several 
 ### 2. Usercard enhancements
 Still missing as a coherent feature group, including extended user info and usercard workflow improvements that existed in old Technorino.
 
-## Recommended execution order
+## Validated execution order
 
-1. Technorino settings tab
-2. Usercard enhancements
+1. Usercard enhancements
+2. Technorino settings tab
 3. Runtime verification sweep across already-ported features
 4. Smaller remaining UX / polish deltas discovered during verification
 
-## Rationale
+## Validation notes
 
 - The original migration branch now has enough core runtime behavior restored that large remaining gaps should be planned as focused feature groups.
-- The settings tab is a lower-risk entry point that may also reveal or centralize additional still-missing toggles.
-- The usercard work is broader and likely touches API, layout, and interaction logic, so it benefits from a dedicated plan.
+- The validated order is to execute usercard enhancements first, then the Technorino settings tab.
+- Both follow-up plans were validated with a stronger parity target: restore the full old feature set where feasible, while still preferring current upstream UX when Technorino behavior is not clearly better.
+- Completion for each follow-up plan requires build success plus a targeted manual smoke test.
 
 ## Explicitly deferred from first-pass closeout
 

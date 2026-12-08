@@ -13,7 +13,7 @@ created: 2026-03-26
 
 ## Overview
 
-Restore the larger usercard enhancement group that remains missing after the first-pass migration checkpoint. This work is expected to center on `UserInfoPopup` and associated data-fetch paths.
+Restore the larger usercard enhancement group that remains missing after the first-pass migration checkpoint. This is the next execution target and is expected to center on `UserInfoPopup` and associated data-fetch paths.
 
 ## Why this plan exists
 
@@ -32,16 +32,17 @@ Initial expected scope from the old migration matrix:
 
 ## Desired End State
 
-A migration-branch build where the usercard regains the most important Technorino enhancements without regressing upstream `UserInfoPopup` behavior.
+A migration-branch build where the usercard regains the full old Technorino enhancement set where feasible, without regressing upstream `UserInfoPopup` behavior. When old Technorino behavior conflicts with current upstream UX, prefer upstream unless the Technorino behavior is clearly higher value.
 
 ## Implementation approach
 
 1. Diff old vs migration `UserInfoPopup` implementation.
-2. Separate data acquisition changes from UI rendering changes.
-3. Port backend/API additions first.
-4. Port usercard layout/rendering second.
-5. Build and verify after each slice.
-6. Record any expensive or obsolete pieces as explicit follow-ups instead of silently dropping them.
+2. Enumerate the full old Technorino usercard enhancement set and map each item to data/API/UI dependencies.
+3. Separate data acquisition changes from UI rendering changes.
+4. Port the full enhancement set in one coherent pass where feasible, using smaller internal checkpoints only to keep the build green.
+5. When old behavior conflicts with current upstream UX, keep the upstream behavior by default unless the Technorino interaction is clearly better.
+6. Finish with a targeted manual smoke test for the changed feature group.
+7. Record any genuinely infeasible or obsolete pieces as explicit follow-ups instead of silently dropping them.
 
 ## Likely files
 - `src/widgets/dialogs/UserInfoPopup.cpp`
@@ -60,9 +61,12 @@ A migration-branch build where the usercard regains the most important Technorin
 - migration branch builds successfully
 - usercard opens without regressions
 - restored fields render correctly for representative user states
-- deferred subfeatures are explicitly documented
+- the targeted old Technorino enhancement set is restored where feasible
+- any deferred subfeatures are explicitly documented
 
 ## Verification
+- build succeeds on the migration branch
 - open usercard for regular user, broadcaster/mod, banned user, and subscriber where possible
 - check layout stability with missing/empty optional fields
 - verify restored values come from live data paths rather than placeholders
+- run a targeted manual smoke test covering the restored usercard-specific interactions and fields

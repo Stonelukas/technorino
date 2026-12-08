@@ -1,7 +1,7 @@
 ---
 title: "Twitch Pinned Chat Feature"
 description: "Display pinned chat messages as overlay toast in chat splits with duration countdown"
-status: pending
+status: complete
 priority: P2
 effort: 3h
 branch: feat/pins
@@ -29,10 +29,10 @@ PubSub WS --> PubSubClient::handleMessageResponse
 
 | # | Phase | Status | Effort |
 |---|-------|--------|--------|
-| 1 | [PubSub Message Model + Manager](./phase-01-pubsub-pinned-chat-message.md) | pending | 40m |
-| 2 | [TwitchChannel Integration](./phase-02-twitch-channel-integration.md) | pending | 30m |
-| 3 | [SplitToast UI Widget](./phase-03-split-toast-widget.md) | pending | 60m |
-| 4 | [Build Integration + Polish](./phase-04-build-integration-polish.md) | pending | 30m |
+| 1 | [PubSub Message Model + Manager](./phase-01-pubsub-pinned-chat-message.md) | complete | 40m |
+| 2 | [TwitchChannel Integration](./phase-02-twitch-channel-integration.md) | complete | 30m |
+| 3 | [SplitToast UI Widget](./phase-03-split-toast-widget.md) | complete | 60m |
+| 4 | [Build Integration + Polish](./phase-04-build-integration-polish.md) | complete | 30m |
 
 ## Key Dependencies
 

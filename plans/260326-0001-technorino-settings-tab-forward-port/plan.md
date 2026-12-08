@@ -23,18 +23,19 @@ The first-pass migration restored several high-value runtime features, but the m
 
 A migration-branch build where:
 - a Technorino settings tab/page exists again,
-- its entries reflect real supported behavior on the migration branch,
-- obsolete controls are not blindly reintroduced,
-- settings placement is coherent with the upstream UI structure.
+- the goal is full old-page parity where controls still map to real supported behavior,
+- obsolete or dead controls are not blindly reintroduced,
+- settings placement is coherent with the upstream UI structure,
+- current upstream UX remains the default when old Technorino presentation conflicts without a clear value win.
 
 ## Scope
 
 ### In scope
 - locate the old Technorino settings page implementation
 - compare old controls against current migration behavior
-- port the page shell and still-relevant controls
-- wire missing settings if they are low-risk and directly required by the page
-- document any controls intentionally omitted because upstream superseded them
+- port the page shell and target full old-page parity where feasible
+- wire missing settings required to restore the old page meaningfully
+- document any controls intentionally omitted because upstream superseded them or they no longer map to real supported behavior
 
 ### Out of scope
 - large usercard/API features
@@ -45,9 +46,11 @@ A migration-branch build where:
 
 1. Read old `TechnorinoPage` implementation and dependencies.
 2. Audit which controls are still unique, already upstream, or now obsolete.
-3. Port the page incrementally with the smallest useful subset first.
-4. Build after each coherent group.
-5. Record any settings intentionally not revived.
+3. Aim for full old-page parity where feasible rather than a minimal subset.
+4. When old Technorino presentation conflicts with current upstream UX, prefer upstream unless the Technorino behavior is clearly higher value.
+5. Build after each coherent group.
+6. Finish with a targeted manual smoke test for the changed feature group.
+7. Record any settings intentionally not revived.
 
 ## Likely files
 - `src/widgets/settingspages/TechnorinoPage.cpp`
@@ -65,9 +68,12 @@ A migration-branch build where:
 ## Success criteria
 - migration branch builds successfully
 - Technorino settings page is visible in settings UI
+- the page reaches full old-page parity where feasible
 - every revived control maps to real behavior or clearly documented deferred work
 
 ## Verification
+- build succeeds on the migration branch
 - open settings dialog and confirm Technorino page presence
 - verify each visible control persists and affects supported behavior where applicable
+- run a targeted manual smoke test for the restored settings page behavior
 - capture omissions/deferred items in the plan notes
