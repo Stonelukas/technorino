@@ -55,9 +55,11 @@
 
 #include <QCheckBox>
 #include <QDesktopServices>
+#include <QEvent>
 #include <QFile>
 #include <QKeyEvent>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QMetaEnum>
 #include <QMovie>
 #include <QNetworkAccessManager>
