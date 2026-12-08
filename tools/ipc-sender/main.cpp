@@ -1,6 +1,7 @@
 // Standalone IPC sender for Technorino/Chatterino
 // Sends JSON messages to a Boost.Interprocess message queue.
 // Usage: technorino-ipc [--queue NAME] <select|follow> <channel>
+//        technorino-ipc [--queue NAME] <select|follow> <twitch|kick> <channel>
 //        technorino-ipc [--queue NAME] sidebar
 
 #include <boost/interprocess/ipc/message_queue.hpp>
@@ -35,6 +36,8 @@ int main(int argc, char *argv[])
         std::cerr
             << "Usage: technorino-ipc [--queue NAME] <select|follow> "
                "<channel>\n"
+            << "       technorino-ipc [--queue NAME] <select|follow> "
+               "<twitch|kick> <channel>\n"
             << "       technorino-ipc [--queue NAME] sidebar\n"
             << "\n"
             << "Send IPC messages to Technorino/Chatterino instances.\n"
@@ -43,36 +46,66 @@ int main(int argc, char *argv[])
             << "  --queue NAME  Target queue name (default: chatterino_gui)\n"
             << "\n"
             << "Actions:\n"
-            << "  select <channel>  Switch to or create tab for channel in "
-               "main window\n"
-            << "  follow <channel>  Update main /watching and focus/create "
-               "sidebar tab\n"
-            << "  sidebar           Ensure/show the integrated sidebar "
-               "window\n";
+            << "  select <channel>                Switch to or create a Twitch tab in the main window\n"
+            << "  select <twitch|kick> <channel> Switch to or create a provider-specific tab in the main window\n"
+            << "  follow <channel>                Update Twitch /watching and focus/create sidebar tab\n"
+            << "  follow <twitch|kick> <channel> Update provider watching state and focus/create sidebar tab\n"
+            << "  sidebar                         Ensure/show the integrated sidebar window\n";
         return 1;
     }
 
     std::string action = argv[argIdx];
-    std::string channel = (argIdx + 1 < argc) ? argv[argIdx + 1] : "";
+    std::string provider = "twitch";
+    std::string channel;
 
-    if ((action == "select" || action == "follow") && channel.empty())
+    if (action == "select" || action == "follow")
     {
-        std::cerr << "Action '" << action
-                  << "' requires a <channel> argument\n";
-        return 1;
+        if (argIdx + 1 >= argc)
+        {
+            std::cerr << "Action '" << action
+                      << "' requires a <channel> argument\n";
+            return 1;
+        }
+
+        if (argIdx + 2 < argc)
+        {
+            std::string maybeProvider = argv[argIdx + 1];
+            if (maybeProvider == "twitch" || maybeProvider == "kick")
+            {
+                provider = maybeProvider;
+                channel = argv[argIdx + 2];
+            }
+            else
+            {
+                std::cerr << "Unknown provider: " << maybeProvider
+                          << " (expected twitch or kick)\n";
+                return 1;
+            }
+        }
+        else
+        {
+            channel = argv[argIdx + 1];
+        }
+
+        if (channel.empty())
+        {
+            std::cerr << "Action '" << action
+                      << "' requires a <channel> argument\n";
+            return 1;
+        }
     }
 
     // Build JSON message
     std::string json;
     if (action == "select")
     {
-        json = R"({"action":"select","type":"twitch","name":")" + channel +
-               R"("})";
+        json = R"({"action":"select","type":")" + provider +
+               R"(","name":")" + channel + R"("})";
     }
     else if (action == "follow")
     {
-        json = R"({"action":"follow","type":"twitch","name":")" + channel +
-               R"("})";
+        json = R"({"action":"follow","type":")" + provider +
+               R"(","name":")" + channel + R"("})";
     }
     else if (action == "sidebar")
     {

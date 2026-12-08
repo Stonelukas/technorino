@@ -10,6 +10,7 @@
 #include "common/Modes.hpp"
 #include "common/QLogging.hpp"
 #include "debug/AssertInGuiThread.hpp"
+#include "providers/kick/KickChatServer.hpp"
 #include "providers/twitch/TwitchIrcServer.hpp"
 #include "singletons/Paths.hpp"
 #include "singletons/Settings.hpp"
@@ -68,14 +69,39 @@ void activateOrAddChannelInNotebook(SplitNotebook &nb, const QString &name,
         auto *split = page->appendNewSplit(false);
         if (split)
         {
-            split->setChannel(IndirectChannel(channel, Channel::Type::Twitch));
+            split->setChannel(IndirectChannel(channel));
         }
     }
 }
 
-void updateWatchingChannel(const QString &name)
+bool isSupportedProvider(const QString &type)
+{
+    return type == u"twitch"_s || type == u"kick"_s;
+}
+
+ChannelPtr getChannelForProvider(const QString &type, const QString &name)
 {
     if (name.isEmpty())
+    {
+        return Channel::getEmpty();
+    }
+
+    if (type == u"twitch"_s)
+    {
+        return getApp()->getTwitch()->getOrAddChannel(name);
+    }
+
+    if (type == u"kick"_s)
+    {
+        return getApp()->getKickChatServer()->getOrCreate(name);
+    }
+
+    return Channel::getEmpty();
+}
+
+void updateWatchingChannel(const QString &type, const QString &name)
+{
+    if (type != u"twitch"_s || name.isEmpty())
     {
         return;
     }
@@ -414,16 +440,16 @@ void NativeMessagingServer::ReceiverThread::handleSelect(
     }
 #endif
 
-    if (type != u"twitch"_s)
+    if (!isSupportedProvider(type))
     {
-        qCDebug(chatterinoNativeMessage) << "NM unknown channel type";
+        qCDebug(chatterinoNativeMessage) << "NM unknown channel type" << type;
         return;
     }
 
     postToThread([=] {
-        if (!name.isEmpty())
+        auto channel = getChannelForProvider(type, name);
+        if (!channel->isEmpty())
         {
-            auto channel = getApp()->getTwitch()->getOrAddChannel(name);
             auto &nb = getApp()->getWindows()->getMainWindow().getNotebook();
             activateOrAddChannelInNotebook(nb, name, channel);
         }
@@ -432,10 +458,9 @@ void NativeMessagingServer::ReceiverThread::handleSelect(
         {
 #ifdef USEWINSDK
             auto *window = AttachedWindow::getForeground(args);
-            if (!name.isEmpty())
+            if (!channel->isEmpty())
             {
-                window->setChannel(
-                    getApp()->getTwitch()->getOrAddChannel(name));
+                window->setChannel(IndirectChannel(channel));
             }
 #endif
         }
@@ -448,20 +473,25 @@ void NativeMessagingServer::ReceiverThread::handleFollow(
     QString type = root["type"_L1].toString();
     QString name = root["name"_L1].toString();
 
-    if (type != u"twitch"_s)
+    if (!isSupportedProvider(type))
     {
-        qCDebug(chatterinoNativeMessage) << "NM unknown channel type";
+        qCDebug(chatterinoNativeMessage) << "NM unknown channel type" << type;
         return;
     }
 
-    postToThread([name] {
+    postToThread([type, name] {
         if (name.isEmpty())
         {
             return;
         }
 
-        auto channel = getApp()->getTwitch()->getOrAddChannel(name);
-        updateWatchingChannel(name);
+        auto channel = getChannelForProvider(type, name);
+        if (channel->isEmpty())
+        {
+            return;
+        }
+
+        updateWatchingChannel(type, name);
 
         auto &sidebarWindow =
             getApp()->getWindows()->getOrCreateSidebarWindow();
